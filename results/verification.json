@@ -1,0 +1,13 @@
+{
+  "date": "2026-10-05",
+  "python": "3.12.14",
+  "tests_passed": 75,
+  "ruff": "passed",
+  "pip_check": "passed",
+  "scenario_count": 11,
+  "semantic_suite_sha256": "87809b6467d70935236987211dcd6ef6d03ae4825f5a93aebaaf4f230209ebfe",
+  "http_api_smoke": "passed",
+  "visual_browser_qa": "blocked by environment, not verified",
+  "published": false,
+  "license": "not selected"
+}

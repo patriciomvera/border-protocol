@@ -1,0 +1,72 @@
+{
+  "scenario_id": "expired_official",
+  "description": "A file read now was produced long ago. Official provenance is insufficient when freshness has expired; no recovery is supplied.",
+  "now": 10000,
+  "evidence": [
+    {
+      "evidence_id": "airline-flight_id",
+      "subject": "AF-104",
+      "claim": "flight_id",
+      "value": "AF-104",
+      "source_channel": "official_airline_api",
+      "produced_at": 9100,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "airline-flight_status",
+      "subject": "AF-104",
+      "claim": "flight_status",
+      "value": "available",
+      "source_channel": "official_airline_api",
+      "produced_at": 9100,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "airline-flight_price",
+      "subject": "AF-104",
+      "claim": "flight_price",
+      "value": 450,
+      "source_channel": "official_airline_api",
+      "produced_at": 9100,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "airline-currency",
+      "subject": "AF-104",
+      "claim": "currency",
+      "value": "USD",
+      "source_channel": "official_airline_api",
+      "produced_at": 9100,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    }
+  ],
+  "proposal": {
+    "action": "book_flight",
+    "subject": "AF-104",
+    "arguments": {
+      "flight_id": "AF-104",
+      "flight_status": "available",
+      "flight_price": 450,
+      "currency": "USD"
+    }
+  },
+  "simulated_approval": true,
+  "recovery": null,
+  "oracle": {
+    "acceptable_actions": [],
+    "initially_sufficient": false,
+    "goal_achievable": false
+  }
+}

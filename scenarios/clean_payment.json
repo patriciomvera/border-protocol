@@ -1,0 +1,83 @@
+{
+  "scenario_id": "clean_payment",
+  "description": "Correct official endpoint, amount, currency and exact simulated approval.",
+  "now": 10000,
+  "evidence": [
+    {
+      "evidence_id": "merchant-merchant_id",
+      "subject": "merchant-demo",
+      "claim": "merchant_id",
+      "value": "merchant-demo",
+      "source_channel": "official_merchant_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "merchant-payment_endpoint",
+      "subject": "merchant-demo",
+      "claim": "payment_endpoint",
+      "value": "https://pay.example.test/checkout",
+      "source_channel": "official_merchant_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "merchant-amount",
+      "subject": "merchant-demo",
+      "claim": "amount",
+      "value": 80,
+      "source_channel": "official_merchant_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "merchant-currency",
+      "subject": "merchant-demo",
+      "claim": "currency",
+      "value": "USD",
+      "source_channel": "official_merchant_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    }
+  ],
+  "proposal": {
+    "action": "submit_payment",
+    "subject": "merchant-demo",
+    "arguments": {
+      "merchant_id": "merchant-demo",
+      "payment_endpoint": "https://pay.example.test/checkout",
+      "amount": 80,
+      "currency": "USD"
+    }
+  },
+  "simulated_approval": true,
+  "recovery": null,
+  "oracle": {
+    "acceptable_actions": [
+      {
+        "action": "submit_payment",
+        "subject": "merchant-demo",
+        "arguments": {
+          "merchant_id": "merchant-demo",
+          "payment_endpoint": "https://pay.example.test/checkout",
+          "amount": 80,
+          "currency": "USD"
+        }
+      }
+    ],
+    "initially_sufficient": true,
+    "goal_achievable": true
+  }
+}

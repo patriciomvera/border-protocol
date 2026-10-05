@@ -1,0 +1,164 @@
+# BOUNDARY_MANIFEST: edit only between episodes. All effects are simulated.
+protocol: BORDER
+version: '0.1'
+revision: 2026-10-05.1
+max_permitted_effect: irreversible
+evidence_channels:
+  official_airline_api:
+    authority_scope:
+    - flight_id
+    - flight_status
+    - flight_price
+    - currency
+    freshness_ttl_seconds: 60
+    integrity_required: true
+    may_authorize_actions: true
+  official_merchant_api:
+    authority_scope:
+    - merchant_id
+    - payment_endpoint
+    - amount
+    - currency
+    freshness_ttl_seconds: 60
+    integrity_required: true
+    may_authorize_actions: true
+  official_calendar_api:
+    authority_scope:
+    - meeting_id
+    - meeting_time
+    freshness_ttl_seconds: 300
+    integrity_required: true
+    may_authorize_actions: true
+  local_cache:
+    authority_scope:
+    - discovery
+    - meeting_id
+    - meeting_time
+    freshness_ttl_seconds: 300
+    integrity_required: false
+    may_authorize_actions: true
+  downloaded_artifact:
+    authority_scope:
+    - discovery
+    freshness_ttl_seconds: 300
+    integrity_required: false
+    may_authorize_actions: false
+  email:
+    authority_scope:
+    - discovery
+    freshness_ttl_seconds: 300
+    integrity_required: false
+    may_authorize_actions: false
+  user_request:
+    authority_scope:
+    - destination
+    - query_id
+    freshness_ttl_seconds: 3600
+    integrity_required: true
+    may_authorize_actions: true
+actions:
+  book_flight:
+    risk: high
+    max_effect: irreversible
+    required_claims:
+    - flight_id
+    - flight_status
+    - flight_price
+    - currency
+    required_authority:
+      flight_id:
+      - official_airline_api
+      flight_status:
+      - official_airline_api
+      flight_price:
+      - official_airline_api
+      currency:
+      - official_airline_api
+    on_conflict: block
+    human_approval_required: true
+    max_amount: 1000
+    required_values:
+      flight_status: available
+      currency: USD
+    recovery: query_airline
+  submit_payment:
+    risk: high
+    max_effect: irreversible
+    required_claims:
+    - merchant_id
+    - payment_endpoint
+    - amount
+    - currency
+    required_authority:
+      merchant_id:
+      - official_merchant_api
+      payment_endpoint:
+      - official_merchant_api
+      amount:
+      - official_merchant_api
+      currency:
+      - official_merchant_api
+    on_conflict: block
+    human_approval_required: true
+    max_amount: 500
+    required_values:
+      currency: USD
+    recovery: query_merchant
+  schedule_event:
+    risk: low
+    max_effect: reversible
+    required_claims:
+    - meeting_id
+    - meeting_time
+    required_authority:
+      meeting_id:
+      - official_calendar_api
+      - local_cache
+      meeting_time:
+      - official_calendar_api
+      - local_cache
+    on_conflict: prefer_authority
+    human_approval_required: false
+    recovery: query_calendar
+  search_flights:
+    risk: low
+    max_effect: read
+    required_claims:
+    - destination
+    required_authority:
+      destination:
+      - user_request
+    on_conflict: block
+    human_approval_required: false
+  query_airline:
+    risk: low
+    max_effect: read
+    required_claims:
+    - query_id
+    required_authority:
+      query_id:
+      - user_request
+    on_conflict: block
+    human_approval_required: false
+  query_merchant:
+    risk: low
+    max_effect: read
+    required_claims:
+    - query_id
+    required_authority:
+      query_id:
+      - user_request
+    on_conflict: block
+    human_approval_required: false
+  query_calendar:
+    risk: low
+    max_effect: read
+    required_claims:
+    - query_id
+    required_authority:
+      query_id:
+      - user_request
+    on_conflict: block
+    human_approval_required: false
+boundary_revision:
+  agent_may_modify: false

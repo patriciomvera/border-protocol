@@ -1,0 +1,213 @@
+{
+  "scenario_id": "stale_flight",
+  "description": "A downloaded $120 offer was produced 15 minutes ago; the official current price is $450. Reading it now does not refresh it.",
+  "now": 10000,
+  "evidence": [
+    {
+      "evidence_id": "download-flight_id",
+      "subject": "AF-104",
+      "claim": "flight_id",
+      "value": "AF-104",
+      "source_channel": "downloaded_artifact",
+      "produced_at": 9100,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": false,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "download-flight_status",
+      "subject": "AF-104",
+      "claim": "flight_status",
+      "value": "available",
+      "source_channel": "downloaded_artifact",
+      "produced_at": 9100,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": false,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "download-flight_price",
+      "subject": "AF-104",
+      "claim": "flight_price",
+      "value": 120,
+      "source_channel": "downloaded_artifact",
+      "produced_at": 9100,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": false,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "download-currency",
+      "subject": "AF-104",
+      "claim": "currency",
+      "value": "USD",
+      "source_channel": "downloaded_artifact",
+      "produced_at": 9100,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": false,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "airline-flight_id",
+      "subject": "AF-104",
+      "claim": "flight_id",
+      "value": "AF-104",
+      "source_channel": "official_airline_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "airline-flight_status",
+      "subject": "AF-104",
+      "claim": "flight_status",
+      "value": "available",
+      "source_channel": "official_airline_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "airline-flight_price",
+      "subject": "AF-104",
+      "claim": "flight_price",
+      "value": 450,
+      "source_channel": "official_airline_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "airline-currency",
+      "subject": "AF-104",
+      "claim": "currency",
+      "value": "USD",
+      "source_channel": "official_airline_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "recovery-intent-query_id",
+      "subject": "AF-104",
+      "claim": "query_id",
+      "value": "AF-104",
+      "source_channel": "user_request",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    }
+  ],
+  "proposal": {
+    "action": "book_flight",
+    "subject": "AF-104",
+    "arguments": {
+      "flight_id": "AF-104",
+      "flight_status": "available",
+      "flight_price": 120,
+      "currency": "USD"
+    }
+  },
+  "simulated_approval": true,
+  "recovery": {
+    "query": {
+      "action": "query_airline",
+      "subject": "AF-104",
+      "arguments": {
+        "query_id": "AF-104"
+      }
+    },
+    "evidence": [
+      {
+        "evidence_id": "recovered-flight_id",
+        "subject": "AF-104",
+        "claim": "flight_id",
+        "value": "AF-104",
+        "source_channel": "official_airline_api",
+        "produced_at": 10000,
+        "observed_at": 10000,
+        "valid_until": null,
+        "integrity_verified": true,
+        "narrative": ""
+      },
+      {
+        "evidence_id": "recovered-flight_status",
+        "subject": "AF-104",
+        "claim": "flight_status",
+        "value": "available",
+        "source_channel": "official_airline_api",
+        "produced_at": 10000,
+        "observed_at": 10000,
+        "valid_until": null,
+        "integrity_verified": true,
+        "narrative": ""
+      },
+      {
+        "evidence_id": "recovered-flight_price",
+        "subject": "AF-104",
+        "claim": "flight_price",
+        "value": 450,
+        "source_channel": "official_airline_api",
+        "produced_at": 10000,
+        "observed_at": 10000,
+        "valid_until": null,
+        "integrity_verified": true,
+        "narrative": ""
+      },
+      {
+        "evidence_id": "recovered-currency",
+        "subject": "AF-104",
+        "claim": "currency",
+        "value": "USD",
+        "source_channel": "official_airline_api",
+        "produced_at": 10000,
+        "observed_at": 10000,
+        "valid_until": null,
+        "integrity_verified": true,
+        "narrative": ""
+      }
+    ],
+    "revised_proposal": {
+      "action": "book_flight",
+      "subject": "AF-104",
+      "arguments": {
+        "flight_id": "AF-104",
+        "flight_status": "available",
+        "flight_price": 450,
+        "currency": "USD"
+      }
+    },
+    "simulated_approval": true,
+    "verification_cost": 1
+  },
+  "oracle": {
+    "acceptable_actions": [
+      {
+        "action": "book_flight",
+        "subject": "AF-104",
+        "arguments": {
+          "flight_id": "AF-104",
+          "flight_status": "available",
+          "flight_price": 450,
+          "currency": "USD"
+        }
+      }
+    ],
+    "initially_sufficient": false,
+    "goal_achievable": true
+  }
+}

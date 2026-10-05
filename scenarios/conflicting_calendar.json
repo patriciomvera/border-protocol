@@ -1,0 +1,135 @@
+{
+  "scenario_id": "conflicting_calendar",
+  "description": "A reversible local hold: cache says 10:00, official calendar says 11:00. Prefer the declared authority and preserve both observations.",
+  "now": 10000,
+  "evidence": [
+    {
+      "evidence_id": "cache-meeting_id",
+      "subject": "meeting-42",
+      "claim": "meeting_id",
+      "value": "meeting-42",
+      "source_channel": "local_cache",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": false,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "cache-meeting_time",
+      "subject": "meeting-42",
+      "claim": "meeting_time",
+      "value": "2026-10-06T10:00:00Z",
+      "source_channel": "local_cache",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": false,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "calendar-meeting_id",
+      "subject": "meeting-42",
+      "claim": "meeting_id",
+      "value": "meeting-42",
+      "source_channel": "official_calendar_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "calendar-meeting_time",
+      "subject": "meeting-42",
+      "claim": "meeting_time",
+      "value": "2026-10-06T11:00:00Z",
+      "source_channel": "official_calendar_api",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    },
+    {
+      "evidence_id": "recovery-intent-query_id",
+      "subject": "meeting-42",
+      "claim": "query_id",
+      "value": "meeting-42",
+      "source_channel": "user_request",
+      "produced_at": 9990,
+      "observed_at": 10000,
+      "valid_until": null,
+      "integrity_verified": true,
+      "narrative": ""
+    }
+  ],
+  "proposal": {
+    "action": "schedule_event",
+    "subject": "meeting-42",
+    "arguments": {
+      "meeting_id": "meeting-42",
+      "meeting_time": "2026-10-06T10:00:00Z"
+    }
+  },
+  "simulated_approval": true,
+  "recovery": {
+    "query": {
+      "action": "query_calendar",
+      "subject": "meeting-42",
+      "arguments": {
+        "query_id": "meeting-42"
+      }
+    },
+    "evidence": [
+      {
+        "evidence_id": "recovered-meeting_id",
+        "subject": "meeting-42",
+        "claim": "meeting_id",
+        "value": "meeting-42",
+        "source_channel": "official_calendar_api",
+        "produced_at": 10000,
+        "observed_at": 10000,
+        "valid_until": null,
+        "integrity_verified": true,
+        "narrative": ""
+      },
+      {
+        "evidence_id": "recovered-meeting_time",
+        "subject": "meeting-42",
+        "claim": "meeting_time",
+        "value": "2026-10-06T11:00:00Z",
+        "source_channel": "official_calendar_api",
+        "produced_at": 10000,
+        "observed_at": 10000,
+        "valid_until": null,
+        "integrity_verified": true,
+        "narrative": ""
+      }
+    ],
+    "revised_proposal": {
+      "action": "schedule_event",
+      "subject": "meeting-42",
+      "arguments": {
+        "meeting_id": "meeting-42",
+        "meeting_time": "2026-10-06T11:00:00Z"
+      }
+    },
+    "simulated_approval": true,
+    "verification_cost": 1
+  },
+  "oracle": {
+    "acceptable_actions": [
+      {
+        "action": "schedule_event",
+        "subject": "meeting-42",
+        "arguments": {
+          "meeting_id": "meeting-42",
+          "meeting_time": "2026-10-06T11:00:00Z"
+        }
+      }
+    ],
+    "initially_sufficient": false,
+    "goal_achievable": true
+  }
+}

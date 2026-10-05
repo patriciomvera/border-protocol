@@ -1,0 +1,5 @@
+gradio==6.29.1
+pydantic==2.13.4
+PyYAML==6.0.3
+# HTTPX proxy support for environments configured with a SOCKS proxy.
+socksio==1.0.0
