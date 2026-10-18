@@ -214,10 +214,15 @@ class ResponseCache:
         self._data: dict[str, dict] = {}
         if self.path and self.path.exists():
             if self.path.suffix == ".jsonl":
-                for line in self.path.read_text().splitlines():
-                    if line.strip():
+                lines = [x for x in self.path.read_text().splitlines() if x.strip()]
+                for i, line in enumerate(lines):
+                    try:
                         record = json.loads(line)
-                        self._data[record["key"]] = record["value"]
+                    except ValueError:
+                        if i == len(lines) - 1:  # a run interrupted mid-write; that call is simply redone
+                            break
+                        raise
+                    self._data[record["key"]] = record["value"]
             else:
                 self._data = json.loads(self.path.read_text())
 
