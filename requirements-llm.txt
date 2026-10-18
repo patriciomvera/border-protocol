@@ -1,0 +1,4 @@
+-r requirements-dev.txt
+# CPU-only local LLM proposer (optional; prebuilt wheels: --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu)
+llama-cpp-python==0.3.36
+huggingface_hub==2.2.0

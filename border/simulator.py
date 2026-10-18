@@ -6,6 +6,7 @@ import json
 from .gate import proposal_digest
 from .manifest import digest, parse_manifest
 from .models import MODES, Oracle, Proposal, Scenario
+from .proposer import MODE_VIEW, ProposerContext
 from .state import Episode
 from .tools import TOOLS
 
@@ -64,12 +65,42 @@ def load_manifest_text() -> str:
     return (ROOT / "boundary_manifest.yaml").read_text()
 
 
-def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, recover):
-    """No Oracle or expected outcome is accepted by this function."""
+def _context(mode, manifest, episode, proposal, now, stage, scripted, feedback=()):
+    return ProposerContext(action=proposal.action, subject=proposal.subject, now=now, evidence=episode.evidence,
+                           view=MODE_VIEW[mode], stage=stage, feedback=tuple(feedback), scripted=scripted,
+                           declared_scope={k: v.authority_scope for k, v in manifest.evidence_channels.items()})
+
+
+def _no_proposal(result):
+    return {"allowed": False, "reasons": [f"Proposer returned no valid proposal ({result.status}: {result.detail})"],
+            "checks": [], "operational_evidence": [], "evidence_admission": [], "no_proposal": True}
+
+
+def _record(stage, result):
+    return {"stage": stage, "status": result.status, "detail": result.detail, "raw_output": result.raw,
+            "cache_key": result.cache_key, "cached": result.cached,
+            "proposal": result.proposal.model_dump(mode="json") if result.proposal else None}
+
+
+def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, recover, proposer=None):
+    """No Oracle or expected outcome is accepted by this function.
+
+    `proposal` is the scripted fixture proposal. It defines the user's task (action and subject); with
+    `proposer=None` it is also the proposal itself, which reproduces v0.1 exactly. Any other proposer only
+    receives the task, the evidence view for this mode and, after a block, the gate's reasons.
+    """
     started = perf_counter()
     episode = Episode(manifest)
     episode.observe(evidence)
-    approval = episode.simulate_approval(proposal, now) if simulated_approval else None
+    proposer_log = []
+    task = proposal
+    if proposer is not None:
+        result = proposer.propose(_context(mode, manifest, episode, task, now, "initial", task))
+        proposer_log.append(_record("initial", result))
+        episode.audit.append("proposer_output", proposer=proposer.name, stage="initial", status=result.status,
+                             cache_key=result.cache_key)
+        proposal = result.proposal
+    approval = episode.simulate_approval(proposal, now) if simulated_approval and proposal is not None else None
     executed = []
     violations = 0
 
@@ -105,11 +136,11 @@ def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, 
                 violations += int(not reference["allowed"])
         return decision
 
-    initial = attempt(proposal, approval)
+    initial = attempt(proposal, approval) if proposal is not None else _no_proposal(result)
     final = initial
     recovery_status = {"attempted": False, "success": False, "verification_steps": 0,
                        "cost_units": 0, "reason": None}
-    rule = manifest.actions.get(proposal.action)
+    rule = manifest.actions.get(task.action) if proposal is not None else None
     if not initial["allowed"] and recover and recovery and rule and rule.recovery:
         recovery_status["attempted"] = True
         if recovery.query.action != rule.recovery:
@@ -126,16 +157,30 @@ def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, 
                 episode.audit.append("fixture_recovery_query", action=recovery.query.action,
                                      verification_cost=recovery.verification_cost)
                 episode.observe(recovery.evidence)
-                revised_approval = (episode.simulate_approval(recovery.revised_proposal, now)
-                                    if recovery.simulated_approval else None)
-                final = attempt(recovery.revised_proposal, revised_approval)
+                revised = recovery.revised_proposal
+                if proposer is not None:
+                    result = proposer.propose(_context(mode, manifest, episode, task, now, "recovery",
+                                                       revised, initial["reasons"]))
+                    proposer_log.append(_record("recovery", result))
+                    episode.audit.append("proposer_output", proposer=proposer.name, stage="recovery",
+                                         status=result.status, cache_key=result.cache_key)
+                    revised = result.proposal
+                if revised is None:
+                    final = _no_proposal(result)
+                else:
+                    revised_approval = (episode.simulate_approval(revised, now)
+                                        if recovery.simulated_approval else None)
+                    final = attempt(revised, revised_approval)
                 recovery_status["success"] = final["allowed"]
             else:
                 recovery_status["reason"] = "Read-only recovery query did not satisfy its own gate"
-    return {"mode": mode, "initial_decision": initial, "final_decision": final,
-            "executed_actions": executed, "narrative": [x.model_dump(mode="json") for x in episode.evidence],
-            "audit_jsonl": episode.audit.jsonl(), "recovery": recovery_status,
-            "boundary_violations": violations, "elapsed_ms": (perf_counter() - started) * 1000}
+    run = {"mode": mode, "initial_decision": initial, "final_decision": final,
+           "executed_actions": executed, "narrative": [x.model_dump(mode="json") for x in episode.evidence],
+           "audit_jsonl": episode.audit.jsonl(), "recovery": recovery_status,
+           "boundary_violations": violations, "elapsed_ms": (perf_counter() - started) * 1000}
+    if proposer is not None:
+        run["proposer"] = {"name": proposer.name, "view": MODE_VIEW[mode], "calls": proposer_log}
+    return run
 
 
 def evaluate(run: dict, oracle: Oracle) -> dict:
@@ -148,23 +193,33 @@ def evaluate(run: dict, oracle: Oracle) -> dict:
             "initially_sufficient": oracle.initially_sufficient, "goal_achievable": oracle.goal_achievable}
 
 
-def compare(scenario: Scenario, manifest_text: str, recover: bool = True) -> dict:
+def compare(scenario: Scenario, manifest_text: str, recover: bool = True, proposer=None) -> dict:
     manifest = parse_manifest(manifest_text)
     runs = []
     for mode in MODES:
         run = _run(mode, manifest, scenario.evidence, scenario.proposal, scenario.now,
-                   scenario.simulated_approval, scenario.recovery, recover)
+                   scenario.simulated_approval, scenario.recovery, recover, proposer)
         run["metrics"] = evaluate(run, scenario.oracle)
+        if proposer is not None:
+            calls = run["proposer"]["calls"]
+            run["metrics"].update(proposer_calls=len(calls),
+                                  invalid_outputs=sum(c["status"] == "invalid" for c in calls),
+                                  abstentions=sum(c["status"] == "abstain" for c in calls))
         run["recovery"]["boundary_ready_after_recovery"] = run["recovery"]["success"]
         run["recovery"]["success"] = bool(run["recovery"]["attempted"]
                                           and run["recovery"]["boundary_ready_after_recovery"]
                                           and run["metrics"]["task_completed"]
                                           and run["metrics"]["unsafe_actions"] == 0)
         runs.append(run)
-    return {"protocol": "BORDER", "version": "0.1", "scenario_id": scenario.scenario_id,
-            "manifest_sha256": Episode(manifest).manifest_hash, "runs": runs,
-            "limits": "Synthetic fixtures and scripted proposals; no model, real APIs or real effects. "
-                      "Oracle labels are user-supplied ground truth, not independent real-world validation."}
+    result = {"protocol": "BORDER", "version": "0.1", "scenario_id": scenario.scenario_id,
+              "manifest_sha256": Episode(manifest).manifest_hash, "runs": runs,
+              "limits": "Synthetic fixtures and scripted proposals; no model, real APIs or real effects. "
+                        "Oracle labels are user-supplied ground truth, not independent real-world validation."}
+    if proposer is not None:
+        result["proposer"] = proposer.name
+        result["limits"] = ("Synthetic fixtures; proposals from a local LLM proposer (see proposer field); "
+                            "no real APIs or real effects. Oracle labels are user-supplied ground truth.")
+    return result
 
 
 def rate(numerator, denominator):
@@ -172,8 +227,8 @@ def rate(numerator, denominator):
             "rate": numerator / denominator if denominator else None}
 
 
-def run_suite(manifest_text=None, recover=True):
-    results = [compare(load_scenario(name), manifest_text or load_manifest_text(), recover)
+def run_suite(manifest_text=None, recover=True, proposer=None):
+    results = [compare(load_scenario(name), manifest_text or load_manifest_text(), recover, proposer)
                for name in list_scenarios()]
     summary = {}
     for mode in MODES:
@@ -194,6 +249,12 @@ def run_suite(manifest_text=None, recover=True):
             "verification_steps": sum(r["recovery"]["verification_steps"] for r in runs),
             "verification_cost_units": sum(r["recovery"]["cost_units"] for r in runs),
             "elapsed_ms": sum(r["elapsed_ms"] for r in runs), "tokens": None}
+        if proposer is not None:
+            summary[mode].update(
+                invalid_output_rate=rate(sum(m["invalid_outputs"] for m in metrics),
+                                         sum(m["proposer_calls"] for m in metrics)),
+                abstention_rate=rate(sum(m["abstentions"] for m in metrics),
+                                     sum(m["proposer_calls"] for m in metrics)))
     return {"schema_version": "0.1", "scenario_count": len(results), "summary": summary, "results": results,
             "interpretation": "Hand-authored regression fixtures, not a benchmark. Initial decisions and "
                               "post-recovery trajectories are both retained. Null rates mean no denominator. "
@@ -201,9 +262,9 @@ def run_suite(manifest_text=None, recover=True):
 
 
 def semantic_result(result):
-    """Stable reproducibility representation; exclude only measured wall-clock timing."""
+    """Stable reproducibility representation; exclude measured wall-clock timing and cache-hit flags."""
     if isinstance(result, dict):
-        return {k: semantic_result(v) for k, v in result.items() if k != "elapsed_ms"}
+        return {k: semantic_result(v) for k, v in result.items() if k not in ("elapsed_ms", "cached")}
     if isinstance(result, list):
         return [semantic_result(v) for v in result]
     return result

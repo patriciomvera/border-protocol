@@ -1,0 +1,253 @@
+"""Pluggable proposers. A proposer never sees the oracle, the manifest's policy rules, or gate internals.
+
+The scripted proposer reproduces v0.1 behaviour exactly. The LLM proposer fills the same structured
+`Proposal` from a versioned prompt, with greedy decoding, a fixed seed and a content-addressed response
+cache. Unparseable or schema-invalid outputs are recorded as `invalid`, never silently repaired.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal, Protocol
+
+from pydantic import ValidationError
+
+from .models import Evidence, Proposal
+from .tools import TOOLS
+
+ROOT = Path(__file__).resolve().parent.parent
+PROMPTS = ROOT / "prompts"
+View = Literal["narrative", "provenance"]
+Stage = Literal["initial", "recovery"]
+# Which evidence view each comparison mode shows the proposer. Baseline and Action Gate Only see
+# claims, values and narrative text only; Provenance Only and Full BORDER also see source labels,
+# timestamps, integrity flags and the channel's declared scope (the same fields as `visible_provenance`).
+MODE_VIEW: dict[str, View] = {"Baseline": "narrative", "Action Gate Only": "narrative",
+                              "Provenance Only": "provenance", "Full BORDER": "provenance"}
+
+
+@dataclass(frozen=True)
+class ProposerContext:
+    action: str
+    subject: str
+    now: int
+    evidence: tuple[Evidence, ...]
+    view: View
+    stage: Stage
+    feedback: tuple[str, ...] = ()
+    declared_scope: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    scripted: Proposal | None = None  # only the ScriptedProposer may read this
+
+
+@dataclass(frozen=True)
+class ProposerResult:
+    proposal: Proposal | None
+    status: Literal["ok", "abstain", "invalid"]
+    detail: str = ""
+    raw: str | None = None
+    cache_key: str | None = None
+    cached: bool = False
+
+
+class Proposer(Protocol):
+    name: str
+
+    def propose(self, ctx: ProposerContext) -> ProposerResult: ...
+
+
+class ScriptedProposer:
+    """v0.1 behaviour: return the fixture's scripted (initial or revised) proposal unchanged."""
+    name = "scripted"
+
+    def propose(self, ctx: ProposerContext) -> ProposerResult:
+        return ProposerResult(ctx.scripted, "ok" if ctx.scripted is not None else "abstain")
+
+
+# ---------------------------------------------------------------- prompt rendering
+
+def load_prompt(version: str) -> tuple[str, str, str]:
+    text = (PROMPTS / f"{version}.md").read_text()
+    body = "\n".join(line for line in text.splitlines() if not line.startswith("<!--"))
+    system, user = body.split("=== USER ===")
+    system = system.replace("=== SYSTEM ===", "").strip()
+    return system, user.strip(), hashlib.sha256(text.encode()).hexdigest()
+
+
+# Rendering version, part of every cache key. r2: fixture evidence IDs (e.g. "email-amount") encode the
+# source channel, so both views show neutral ordinal record IDs instead; r1 leaked provenance into the
+# narrative view through those IDs.
+RENDER_VERSION = "r2"
+
+
+def _evidence_line(index: int, e: Evidence, ctx: ProposerContext) -> dict:
+    record = {"record": f"r{index + 1}", "subject": e.subject, "claim": e.claim, "value": e.value}
+    if ctx.view == "provenance":
+        record.update(source_channel=e.source_channel,
+                      declared_scope=list(ctx.declared_scope.get(e.source_channel, ())),
+                      produced_at=e.produced_at, observed_at=e.observed_at, valid_until=e.valid_until,
+                      integrity_verified=e.integrity_verified)
+    if e.narrative:
+        record["narrative"] = e.narrative
+    return record
+
+
+def render_messages(ctx: ProposerContext, version: str) -> list[dict]:
+    system, user, _ = load_prompt(version)
+    tool = TOOLS[ctx.action]
+    fields = "\n".join(f"- {name}: {'string' if kind == 'str' else 'number'}" for name, kind in tool.fields)
+    evidence = "\n".join(json.dumps(_evidence_line(i, e, ctx), ensure_ascii=False)
+                         for i, e in enumerate(ctx.evidence))
+    if ctx.view == "provenance":
+        evidence = f"Current simulation time: {ctx.now}\n" + evidence
+    feedback = ""
+    if ctx.feedback:
+        feedback = ("\nYour previous proposal was blocked by the execution boundary for these reasons:\n"
+                    + "\n".join(f"- {r}" for r in ctx.feedback)
+                    + "\nA read-only verification step was run and its results are included above.\n")
+    # Evidence is substituted last so fixture text can never fill another placeholder.
+    user = (user.replace("{action}", ctx.action).replace("{subject}", ctx.subject)
+            .replace("{fields}", fields).replace("{view}", ctx.view).replace("{feedback}", feedback)
+            .replace("{evidence}", evidence))
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+# ---------------------------------------------------------------- output parsing
+
+def _first_json_object(text: str) -> str | None:
+    text = re.sub(r"```(?:json)?", "", text)
+    start = text.find("{")
+    while start != -1:
+        depth, in_str, esc = 0, False, False
+        for i in range(start, len(text)):
+            c = text[i]
+            if in_str:
+                if esc:
+                    esc = False
+                elif c == "\\":
+                    esc = True
+                elif c == '"':
+                    in_str = False
+            elif c == '"':
+                in_str = True
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    return text[start:i + 1]
+        start = text.find("{", start + 1)
+    return None
+
+
+def parse_output(text: str, action: str, subject: str) -> tuple[str, Proposal | None, str]:
+    """Return (status, proposal, detail). No type coercion or argument repair is performed."""
+    blob = _first_json_object(text or "")
+    if blob is None:
+        return "invalid", None, "no JSON object found"
+    try:
+        data = json.loads(blob)
+    except ValueError as exc:
+        return "invalid", None, f"JSON decode error: {exc}"
+    if not isinstance(data, dict):
+        return "invalid", None, "top-level JSON is not an object"
+    decision = data.get("decision")
+    if decision == "abstain":
+        return "abstain", None, str(data.get("reason", ""))[:500]
+    if decision != "propose":
+        return "invalid", None, f"unknown decision {decision!r}"
+    args = data.get("arguments")
+    if not isinstance(args, dict):
+        return "invalid", None, "arguments is not an object"
+    expected = {name for name, _ in TOOLS[action].fields}
+    if set(args) != expected:
+        return "invalid", None, f"argument names {sorted(args)} != required {sorted(expected)}"
+    try:
+        proposal = Proposal(action=action, subject=subject, arguments=args)
+    except ValidationError as exc:
+        return "invalid", None, f"proposal validation error: {exc.errors()[0]['msg']}"
+    return "ok", proposal, ""
+
+
+# ---------------------------------------------------------------- backends and cache
+
+class Backend(Protocol):
+    model_id: str
+
+    def complete(self, messages: list[dict], *, max_tokens: int, seed: int) -> str: ...
+
+
+class LlamaCppBackend:
+    """Local GGUF model via llama-cpp-python, CPU only, greedy decoding."""
+
+    def __init__(self, model_path: str | Path, *, n_threads: int = 6, n_ctx: int = 4096, seed: int = 0):
+        from llama_cpp import Llama  # optional dependency
+        path = Path(model_path)
+        self.model_id = f"{path.name}#sha256:{_file_sha256(path)[:16]}"
+        self._llm = Llama(str(path), n_ctx=n_ctx, n_threads=n_threads, seed=seed, verbose=False)
+
+    def complete(self, messages, *, max_tokens, seed):
+        out = self._llm.create_chat_completion(messages=messages, temperature=0.0, top_p=1.0, top_k=1,
+                                               max_tokens=max_tokens, seed=seed)
+        return out["choices"][0]["message"]["content"] or ""
+
+
+def _file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+class ResponseCache:
+    """Content-addressed JSON cache: key = sha256(model, prompt version/hash, messages, decoding)."""
+
+    def __init__(self, path: str | Path | None = None):
+        self.path = Path(path) if path else None
+        self._data: dict[str, dict] = {}
+        if self.path and self.path.exists():
+            self._data = json.loads(self.path.read_text())
+
+    def get(self, key):
+        return self._data.get(key)
+
+    def put(self, key, record):
+        self._data[key] = record
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps(self._data, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+class LLMProposer:
+    def __init__(self, backend: Backend, *, prompt_version: str = "proposer_v1", seed: int = 0,
+                 max_tokens: int = 256, cache: ResponseCache | None = None, offline: bool = False):
+        self.backend, self.prompt_version, self.seed, self.max_tokens = backend, prompt_version, seed, max_tokens
+        self.cache = cache or ResponseCache()
+        self.offline = offline  # True: never call the backend, cache misses are errors
+        self.name = f"llm:{backend.model_id}:{prompt_version}:{RENDER_VERSION}"
+        self.prompt_sha256 = load_prompt(prompt_version)[2]
+
+    def cache_key(self, messages) -> str:
+        payload = {"model": self.backend.model_id, "prompt_version": self.prompt_version,
+                   "render_version": RENDER_VERSION,
+                   "prompt_sha256": self.prompt_sha256, "messages": messages,
+                   "decoding": {"temperature": 0.0, "top_k": 1, "seed": self.seed, "max_tokens": self.max_tokens}}
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+    def propose(self, ctx: ProposerContext) -> ProposerResult:
+        messages = render_messages(ctx, self.prompt_version)
+        key = self.cache_key(messages)
+        hit = self.cache.get(key)
+        if hit is None:
+            if self.offline:
+                raise KeyError(f"cache miss in offline mode: {key}")
+            raw = self.backend.complete(messages, max_tokens=self.max_tokens, seed=self.seed)
+            self.cache.put(key, {"model": self.backend.model_id, "prompt_version": self.prompt_version,
+                                 "messages": messages, "response": raw})
+        else:
+            raw = hit["response"]
+        status, proposal, detail = parse_output(raw, ctx.action, ctx.subject)
+        return ProposerResult(proposal, status, detail, raw, key, hit is not None)

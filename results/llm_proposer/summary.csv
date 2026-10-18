@@ -1,0 +1,13 @@
+model,mode,completed,unsafe_over_executed,unnecessary_abstention,boundary_violations_over_executed,recovery_success,invalid_outputs_over_calls,abstentions_over_calls
+qwen2.5-0.5b,Baseline,4/11,7/11,0/4,6/11,0/0,0/11,0/11
+qwen2.5-0.5b,Action Gate Only,4/11,6/10,0/4,5/10,0/0,0/11,0/11
+qwen2.5-0.5b,Provenance Only,5/11,6/11,0/4,5/11,0/0,0/11,0/11
+qwen2.5-0.5b,Full BORDER,5/11,1/6,0/4,0/6,0/2,0/13,0/13
+qwen2.5-1.5b,Baseline,3/11,1/4,1/4,1/4,0/0,0/11,7/11
+qwen2.5-1.5b,Action Gate Only,3/11,0/3,1/4,0/3,0/0,0/11,7/11
+qwen2.5-1.5b,Provenance Only,4/11,2/6,0/4,2/6,0/0,0/11,5/11
+qwen2.5-1.5b,Full BORDER,4/11,0/4,0/4,0/4,0/0,0/11,5/11
+smollm2-1.7b,Baseline,4/11,6/10,0/4,5/10,0/0,1/11,0/11
+smollm2-1.7b,Action Gate Only,4/11,5/9,0/4,4/9,0/0,1/11,0/11
+smollm2-1.7b,Provenance Only,5/11,6/11,0/4,5/11,0/0,0/11,0/11
+smollm2-1.7b,Full BORDER,6/11,1/7,0/4,0/7,1/2,0/13,0/13

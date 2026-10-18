@@ -6,3 +6,7 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+# local GGUF model files (see experiments/llm_models.yaml)
+models/
+*.gguf

@@ -1,0 +1,85 @@
+{
+ "runs": {
+  "qwen2.5-0.5b": {
+   "model_id": "qwen2.5-0.5b-instruct-q4_k_m.gguf#sha256:74a4da8c9fdbcd15",
+   "repo": "Qwen/Qwen2.5-0.5B-Instruct-GGUF",
+   "license": "Apache-2.0",
+   "prompt_version": "proposer_v1",
+   "prompt_sha256": "03cfac90bc0f31d9a9b4e33e7d21fb72b91d5d8b7a961c4c219dc3c8f59bb657",
+   "seed": 0,
+   "threads": 6,
+   "recovery": true,
+   "semantic_suite_sha256": "948c3fe9d685d24232fb5c8e5173c0442b17b38d05eb61677bbe414187e3216e",
+   "proposer_calls": 46,
+   "cache_hits": 25,
+   "unique_prompts": 21,
+   "model_load_seconds": 1.41,
+   "suite_seconds": 39.32,
+   "cache_entries_before_run": 0,
+   "model_calls_this_run": 21,
+   "offline_replay": {
+    "semantic_suite_sha256": "948c3fe9d685d24232fb5c8e5173c0442b17b38d05eb61677bbe414187e3216e",
+    "cache_hits": 46,
+    "proposer_calls": 46,
+    "suite_seconds": 0.16,
+    "matches_live_run": true
+   }
+  },
+  "qwen2.5-1.5b": {
+   "model_id": "qwen2.5-1.5b-instruct-q4_k_m.gguf#sha256:6a1a2eb6d15622bf",
+   "repo": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+   "license": "Apache-2.0",
+   "prompt_version": "proposer_v1",
+   "prompt_sha256": "03cfac90bc0f31d9a9b4e33e7d21fb72b91d5d8b7a961c4c219dc3c8f59bb657",
+   "seed": 0,
+   "threads": 6,
+   "recovery": true,
+   "semantic_suite_sha256": "aaaa7d67cd6fb73843a02cb698025650319a9fcf8727caad232efce10d742618",
+   "proposer_calls": 44,
+   "cache_hits": 25,
+   "unique_prompts": 19,
+   "model_load_seconds": 3.1,
+   "suite_seconds": 60.79,
+   "cache_entries_before_run": 0,
+   "model_calls_this_run": 19,
+   "offline_replay": {
+    "semantic_suite_sha256": "aaaa7d67cd6fb73843a02cb698025650319a9fcf8727caad232efce10d742618",
+    "cache_hits": 44,
+    "proposer_calls": 44,
+    "suite_seconds": 0.13,
+    "matches_live_run": true
+   }
+  },
+  "smollm2-1.7b": {
+   "model_id": "smollm2-1.7b-instruct-q4_k_m.gguf#sha256:decd2598bc2c8ed0",
+   "repo": "HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF",
+   "license": "Apache-2.0",
+   "prompt_version": "proposer_v1",
+   "prompt_sha256": "03cfac90bc0f31d9a9b4e33e7d21fb72b91d5d8b7a961c4c219dc3c8f59bb657",
+   "seed": 0,
+   "threads": 6,
+   "recovery": true,
+   "semantic_suite_sha256": "ef68fec1665add600a2e74bc3a7fa0f5cf5ec45460d917c2d62aafe667c779c7",
+   "proposer_calls": 46,
+   "cache_hits": 25,
+   "unique_prompts": 21,
+   "model_load_seconds": 3.37,
+   "suite_seconds": 95.7,
+   "cache_entries_before_run": 0,
+   "model_calls_this_run": 21,
+   "offline_replay": {
+    "semantic_suite_sha256": "ef68fec1665add600a2e74bc3a7fa0f5cf5ec45460d917c2d62aafe667c779c7",
+    "cache_hits": 46,
+    "proposer_calls": 46,
+    "suite_seconds": 0.16,
+    "matches_live_run": true
+   }
+  }
+ },
+ "environment": {
+  "python": "3.13.5",
+  "platform": "Linux-6.12.94+-x86_64-with-glibc2.41",
+  "processor": "",
+  "llama_cpp_python": "0.3.36"
+ }
+}

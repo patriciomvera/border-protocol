@@ -1,0 +1,19 @@
+# Local GGUF models for the LLM-proposer experiment (CPU only). Files are NOT committed; download with
+#   python -c "from huggingface_hub import hf_hub_download as d; d('<repo>', '<file>', local_dir='models')"
+# sha256 values were computed on the downloaded files (2026-10-18).
+models:
+  qwen2.5-0.5b:
+    repo: Qwen/Qwen2.5-0.5B-Instruct-GGUF
+    file: qwen2.5-0.5b-instruct-q4_k_m.gguf
+    sha256: 74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db
+    license: Apache-2.0
+  qwen2.5-1.5b:
+    repo: Qwen/Qwen2.5-1.5B-Instruct-GGUF
+    file: qwen2.5-1.5b-instruct-q4_k_m.gguf
+    sha256: 6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e
+    license: Apache-2.0
+  smollm2-1.7b:
+    repo: HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF
+    file: smollm2-1.7b-instruct-q4_k_m.gguf
+    sha256: decd2598bc2c8ed08c19adc3c8fdd461ee19ed5708679d1c54ef54a5a30d4f33
+    license: Apache-2.0
