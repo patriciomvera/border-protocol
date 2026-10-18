@@ -6,7 +6,8 @@
    "proposer_calls": 464,
    "model_calls_this_run": 0,
    "seconds": 1.8,
-   "semantic_digest": "7ea2916be54279cadb0f2151294edfda5ff32479206e5710412559578b015b88"
+   "semantic_digest": "7ea2916be54279cadb0f2151294edfda5ff32479206e5710412559578b015b88",
+   "offline_replay_matches": true
   }
  },
  "set": "scenarios_generated/border_gen_v1.json",
