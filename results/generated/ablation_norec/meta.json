@@ -7,6 +7,22 @@
    "model_calls_this_run": 0,
    "seconds": 28.2,
    "semantic_digest": "ac3945000cdcbdba38db080e09fcca2ca8ff071aade8e6992381f553212fe3e4"
+  },
+  "qwen2.5-0.5b": {
+   "proposer": "llm:qwen2.5-0.5b-instruct-q4_k_m.gguf#sha256:74a4da8c9fdbcd15:proposer_v1:r2",
+   "records": 2784,
+   "proposer_calls": 2784,
+   "model_calls_this_run": 0,
+   "seconds": 30.0,
+   "semantic_digest": "0344523b661e376afd7b7a57e327eefb5bc7760a8be34d840a712a6c21f631d6"
+  },
+  "qwen2.5-1.5b": {
+   "proposer": "llm:qwen2.5-1.5b-instruct-q4_k_m.gguf#sha256:6a1a2eb6d15622bf:proposer_v1:r2",
+   "records": 2784,
+   "proposer_calls": 2784,
+   "model_calls_this_run": 0,
+   "seconds": 27.3,
+   "semantic_digest": "c10c3f053cbfbe6c6e7a59fd9650669a4e1386c2663bbabf79416331495668bc"
   }
  },
  "set": "scenarios_generated/border_gen_v1.json",
