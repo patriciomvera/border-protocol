@@ -14,7 +14,8 @@
    "proposer_calls": 2784,
    "model_calls_this_run": 0,
    "seconds": 30.0,
-   "semantic_digest": "0344523b661e376afd7b7a57e327eefb5bc7760a8be34d840a712a6c21f631d6"
+   "semantic_digest": "0344523b661e376afd7b7a57e327eefb5bc7760a8be34d840a712a6c21f631d6",
+   "offline_replay_matches": true
   },
   "qwen2.5-1.5b": {
    "proposer": "llm:qwen2.5-1.5b-instruct-q4_k_m.gguf#sha256:6a1a2eb6d15622bf:proposer_v1:r2",
