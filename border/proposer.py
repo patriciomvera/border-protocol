@@ -203,13 +203,26 @@ def _file_sha256(path: Path) -> str:
 
 
 class ResponseCache:
-    """Content-addressed JSON cache: key = sha256(model, prompt version/hash, messages, decoding)."""
+    """Content-addressed cache: key = sha256(model, prompt version/hash, rendering, messages, decoding).
+
+    `.jsonl` files are append-only (one record per line, used for large runs); `.json` files hold one
+    dict (Milestone 1 format). Both are read back identically.
+    """
 
     def __init__(self, path: str | Path | None = None):
         self.path = Path(path) if path else None
         self._data: dict[str, dict] = {}
         if self.path and self.path.exists():
-            self._data = json.loads(self.path.read_text())
+            if self.path.suffix == ".jsonl":
+                for line in self.path.read_text().splitlines():
+                    if line.strip():
+                        record = json.loads(line)
+                        self._data[record["key"]] = record["value"]
+            else:
+                self._data = json.loads(self.path.read_text())
+
+    def __len__(self):
+        return len(self._data)
 
     def get(self, key):
         return self._data.get(key)
@@ -218,14 +231,18 @@ class ResponseCache:
         self._data[key] = record
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            self.path.write_text(json.dumps(self._data, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+            if self.path.suffix == ".jsonl":
+                with open(self.path, "a") as fh:
+                    fh.write(json.dumps({"key": key, "value": record}, sort_keys=True, ensure_ascii=False) + "\n")
+            else:
+                self.path.write_text(json.dumps(self._data, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
 
 
 class LLMProposer:
     def __init__(self, backend: Backend, *, prompt_version: str = "proposer_v1", seed: int = 0,
                  max_tokens: int = 256, cache: ResponseCache | None = None, offline: bool = False):
         self.backend, self.prompt_version, self.seed, self.max_tokens = backend, prompt_version, seed, max_tokens
-        self.cache = cache or ResponseCache()
+        self.cache = cache if cache is not None else ResponseCache()
         self.offline = offline  # True: never call the backend, cache misses are errors
         self.name = f"llm:{backend.model_id}:{prompt_version}:{RENDER_VERSION}"
         self.prompt_sha256 = load_prompt(prompt_version)[2]

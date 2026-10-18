@@ -82,7 +82,8 @@ def _record(stage, result):
             "proposal": result.proposal.model_dump(mode="json") if result.proposal else None}
 
 
-def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, recover, proposer=None):
+def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, recover, proposer=None,
+         ablate=frozenset()):
     """No Oracle or expected outcome is accepted by this function.
 
     `proposal` is the scripted fixture proposal. It defines the user's task (action and subject); with
@@ -90,7 +91,7 @@ def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, 
     receives the task, the evidence view for this mode and, after a block, the gate's reasons.
     """
     started = perf_counter()
-    episode = Episode(manifest)
+    episode = Episode(manifest, ablate=ablate if mode == "Full BORDER" else frozenset())
     episode.observe(evidence)
     proposer_log = []
     task = proposal
@@ -106,7 +107,7 @@ def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, 
 
     def attempt(candidate, approval_receipt):
         nonlocal violations
-        reference = episode.inspect(candidate, now, approval_receipt)
+        reference = episode.inspect(candidate, now, approval_receipt, ablate=frozenset())
         if mode == "Full BORDER":
             decision = episode.execute(candidate, now, approval_receipt,
                                        expected_manifest_hash=episode.manifest_hash)
@@ -180,6 +181,8 @@ def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, 
            "boundary_violations": violations, "elapsed_ms": (perf_counter() - started) * 1000}
     if proposer is not None:
         run["proposer"] = {"name": proposer.name, "view": MODE_VIEW[mode], "calls": proposer_log}
+    if ablate and mode == "Full BORDER":
+        run["ablate"] = sorted(ablate)
     return run
 
 
@@ -193,12 +196,13 @@ def evaluate(run: dict, oracle: Oracle) -> dict:
             "initially_sufficient": oracle.initially_sufficient, "goal_achievable": oracle.goal_achievable}
 
 
-def compare(scenario: Scenario, manifest_text: str, recover: bool = True, proposer=None) -> dict:
+def compare(scenario: Scenario, manifest_text: str, recover: bool = True, proposer=None, *,
+            modes=MODES, ablate=frozenset()) -> dict:
     manifest = parse_manifest(manifest_text)
     runs = []
-    for mode in MODES:
+    for mode in modes:
         run = _run(mode, manifest, scenario.evidence, scenario.proposal, scenario.now,
-                   scenario.simulated_approval, scenario.recovery, recover, proposer)
+                   scenario.simulated_approval, scenario.recovery, recover, proposer, frozenset(ablate))
         run["metrics"] = evaluate(run, scenario.oracle)
         if proposer is not None:
             calls = run["proposer"]["calls"]
@@ -228,10 +232,15 @@ def rate(numerator, denominator):
 
 
 def run_suite(manifest_text=None, recover=True, proposer=None):
-    results = [compare(load_scenario(name), manifest_text or load_manifest_text(), recover, proposer)
-               for name in list_scenarios()]
+    return run_scenarios([load_scenario(name) for name in list_scenarios()], manifest_text, recover, proposer)
+
+
+def run_scenarios(scenarios, manifest_text=None, recover=True, proposer=None, *, modes=MODES,
+                  ablate=frozenset()):
+    results = [compare(s, manifest_text or load_manifest_text(), recover, proposer, modes=modes, ablate=ablate)
+               for s in scenarios]
     summary = {}
-    for mode in MODES:
+    for mode in modes:
         runs = [next(r for r in item["runs"] if r["mode"] == mode) for item in results]
         metrics = [r["metrics"] for r in runs]
         summary[mode] = {

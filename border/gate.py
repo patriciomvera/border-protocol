@@ -8,11 +8,29 @@ def proposal_digest(proposal: Proposal) -> str:
     return digest(proposal.model_dump(mode="json"))
 
 
+# Research-only leave-one-out ablation. Each name disables one family of checks; the default (empty)
+# is the complete gate and is the only configuration used by the execution path unless a harness opts in.
+ABLATIONS = ("freshness", "authority", "scope", "integrity", "consistency", "argument_binding",
+             "human_approval")
+_REASON_FAMILY = {"channel cannot authorize actions": "authority",
+                  "source not authorized for this claim and action": "authority",
+                  "outside authority scope": "scope", "integrity unverified": "integrity",
+                  "stale production timestamp": "freshness", "expired or invalid validity window": "freshness"}
+
+
 def boundary_ready(manifest: Manifest, evidence: tuple[Evidence, ...], proposal: Proposal,
-                   now: int, approval: Approval | None = None, *, full: bool = True) -> dict:
+                   now: int, approval: Approval | None = None, *, full: bool = True,
+                   ablate: frozenset = frozenset()) -> dict:
+    unknown = set(ablate) - set(ABLATIONS)
+    if unknown:
+        raise ValueError(f"Unknown ablation: {sorted(unknown)}")
     checks = []
 
     def check(dimension, ok, detail, evidence_id=None):
+        if dimension in ablate:
+            checks.append({"dimension": dimension, "passed": True, "detail": f"[ablated] {detail}",
+                           "evidence_id": evidence_id})
+            return True
         checks.append({"dimension": dimension, "passed": bool(ok), "detail": detail,
                        "evidence_id": evidence_id})
         return bool(ok)
@@ -76,6 +94,7 @@ def boundary_ready(manifest: Manifest, evidence: tuple[Evidence, ...], proposal:
                 reasons.append("stale production timestamp")
             if item.valid_until is not None and (now > item.valid_until or item.valid_until < item.produced_at):
                 reasons.append("expired or invalid validity window")
+        reasons = [r for r in reasons if _REASON_FAMILY.get(r) not in ablate]
         admission.append({"evidence_id": item.evidence_id, "claim": item.claim,
                           "source_channel": item.source_channel, "qualified": not reasons,
                           "reasons": reasons})
@@ -93,7 +112,7 @@ def boundary_ready(manifest: Manifest, evidence: tuple[Evidence, ...], proposal:
             best_rank = min(order.index(e.source_channel) for e in candidates)
             chosen = [e for e in candidates if order.index(e.source_channel) == best_rank]
         values = {canonical(e.value) for e in chosen}
-        coherent = len(values) == 1 or rule.on_conflict == "ignore"
+        coherent = len(values) == 1 or rule.on_conflict == "ignore" or "consistency" in ablate
         check("consistency", coherent,
               f"{claim}: {len(values)} qualified value(s); conflict policy = {rule.on_conflict}")
         if not coherent:

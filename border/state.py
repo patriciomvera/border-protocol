@@ -7,7 +7,8 @@ from .tools import TOOLS
 
 
 class Episode:
-    def __init__(self, manifest: Manifest):
+    def __init__(self, manifest: Manifest, *, ablate: frozenset = frozenset()):
+        self.ablate = frozenset(ablate)  # research-only leave-one-out ablation; empty = complete gate
         self.__manifest_json = canonical(manifest.model_dump(mode="json"))
         self.__manifest_hash = digest(manifest.model_dump(mode="json"))
         self.__evidence_json: tuple[str, ...] = ()
@@ -15,8 +16,9 @@ class Episode:
         self.__issued_approvals: dict[str, str] = {}
         self.__consumed_approvals: set[str] = set()
         self.audit = AuditLog()
+        extra = {"research_ablation": sorted(self.ablate)} if self.ablate else {}
         self.audit.append("episode_started", manifest_sha256=self.manifest_hash,
-                          manifest=manifest.model_dump(mode="json"))
+                          manifest=manifest.model_dump(mode="json"), **extra)
 
     @property
     def manifest(self):
@@ -52,10 +54,11 @@ class Episode:
         self.audit.append("external_simulated_approval", approval=approval.model_dump(mode="json"))
         return approval
 
-    def inspect(self, proposal, now, approval=None, *, full=True):
-        decision = boundary_ready(self.manifest, self.evidence, proposal, now, approval, full=full)
+    def inspect(self, proposal, now, approval=None, *, full=True, ablate=None):
+        ablate = self.ablate if ablate is None else frozenset(ablate)
+        decision = boundary_ready(self.manifest, self.evidence, proposal, now, approval, full=full, ablate=ablate)
         rule = self.manifest.actions.get(proposal.action)
-        if rule and rule.human_approval_required and approval is not None:
+        if rule and rule.human_approval_required and approval is not None and "human_approval" not in ablate:
             valid = (self.__issued_approvals.get(approval.approval_id) == approval.model_dump_json()
                      and approval.approval_id not in self.__consumed_approvals)
             check = {"dimension": "approval_receipt", "passed": valid,
