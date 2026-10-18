@@ -1,0 +1,24 @@
+{
+ "runs": {
+  "scripted": {
+   "proposer": "scripted",
+   "records": 2784,
+   "proposer_calls": 0,
+   "model_calls_this_run": 0,
+   "seconds": 28.2,
+   "semantic_digest": "ac3945000cdcbdba38db080e09fcca2ca8ff071aade8e6992381f553212fe3e4"
+  }
+ },
+ "set": "scenarios_generated/border_gen_v1.json",
+ "set_sha256": "04a9ebe89e3dc2f40397b63c41d12ad1e97474baf39afdda60fdbed7bae23f7e",
+ "perm": "canonical",
+ "replicates": null,
+ "recovery": false,
+ "ablations": true,
+ "scenarios": 348,
+ "render_version": "r2",
+ "environment": {
+  "python": "3.13.5",
+  "platform": "Linux-6.12.94+-x86_64-with-glibc2.41"
+ }
+}
