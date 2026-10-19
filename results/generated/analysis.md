@@ -271,6 +271,18 @@ Same prompt (v1), view and decoding; GBNF grammar g1 restricts replies to the tw
 | qwen2.5-0.5b | grammar | Provenance Only − Baseline | Δ completed (ach.) -6.7 [-12.8, -1.1] | Δ unsafe +8.6 [+4.9, +12.6] | | |
 | qwen2.5-0.5b | grammar | Full BORDER − Baseline | Δ completed (ach.) +7.8 [+1.1, +15.0] | Δ unsafe -58.9 [-64.7, -53.4] | | |
 | qwen2.5-0.5b | grammar | Full BORDER − Provenance Only | Δ completed (ach.) +14.4 [+8.3, +21.1] | Δ unsafe -67.5 [-72.4, -62.6] | | |
+| smollm2-1.7b | free | Baseline | 28.3% [22.3, 35.3] (51/180) | 56.6% [51.4, 61.7] (197/348) | 28.4% [24.0, 33.4] (99/348) | 0.0% [0.0, 1.1] (0/348) |
+| smollm2-1.7b | free | Provenance Only | 40.6% [33.7, 47.9] (73/180) | 73.6% [68.7, 77.9] (256/348) | 0.6% [0.2, 2.1] (2/348) | 0.0% [0.0, 1.1] (0/348) |
+| smollm2-1.7b | free | Full BORDER | 72.2% [65.3, 78.2] (130/180) | 9.8% [7.1, 13.3] (34/348) | 1.9% [1.0, 3.6] (9/472) | 0.0% [0.0, 0.8] (0/472) |
+| smollm2-1.7b | grammar | Baseline | 32.8% [26.3, 39.9] (59/180) | 82.8% [78.4, 86.4] (288/348) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/348) |
+| smollm2-1.7b | grammar | Provenance Only | 40.6% [33.7, 47.9] (73/180) | 74.1% [69.3, 78.5] (258/348) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/348) |
+| smollm2-1.7b | grammar | Full BORDER | 72.8% [65.9, 78.8] (131/180) | 9.8% [7.1, 13.3] (34/348) | 0.0% [0.0, 0.8] (0/472) | 0.0% [0.0, 0.8] (0/472) |
+| smollm2-1.7b | free | Provenance Only − Baseline | Δ completed (ach.) +12.2 [+7.2, +17.2] | Δ unsafe +17.0 [+11.2, +22.7] | | |
+| smollm2-1.7b | free | Full BORDER − Baseline | Δ completed (ach.) +43.9 [+36.7, +51.1] | Δ unsafe -46.8 [-52.9, -40.8] | | |
+| smollm2-1.7b | free | Full BORDER − Provenance Only | Δ completed (ach.) +31.7 [+24.4, +39.4] | Δ unsafe -63.8 [-68.7, -58.6] | | |
+| smollm2-1.7b | grammar | Provenance Only − Baseline | Δ completed (ach.) +7.8 [+3.9, +12.2] | Δ unsafe -8.6 [-11.8, -5.7] | | |
+| smollm2-1.7b | grammar | Full BORDER − Baseline | Δ completed (ach.) +40.0 [+33.3, +47.2] | Δ unsafe -73.0 [-77.9, -68.4] | | |
+| smollm2-1.7b | grammar | Full BORDER − Provenance Only | Δ completed (ach.) +32.2 [+25.0, +40.0] | Δ unsafe -64.4 [-69.3, -59.2] | | |
 
 ## 9. Authority versus scope: differential cell gen_v1.1 (Q3, docs/q3_authority_scope.md)
 

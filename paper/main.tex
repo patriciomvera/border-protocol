@@ -46,8 +46,9 @@ scenarios crossing three domains, ten evidence hazards, recovery availability an
 two documented cells (a compromised authoritative source and a resolvable conflict). With a scripted
 proposer and three small open-weight models (0.5B--1.7B parameters) as proposers, the full gate
 reduces scenario-level unsafe execution by 47--79 percentage points relative to an ungated
-baseline, but labelling provenance without enforcing it \emph{increases} unsafe execution for both
-models that produce actionable output, recovery after a block is the main utility bottleneck, and
+baseline, but labelling provenance without enforcing it does not make the models safe: under free
+decoding it \emph{increases} unsafe execution for both models that produce actionable output, and with
+grammar-constrained output it still leaves 74--78\% of scenarios unsafe; recovery after a block is the main utility bottleneck, and
 no configuration detects a compromised authoritative source (the right source reporting a wrong value). A leave-one-out ablation attributes the
 largest share of the gate's effect to temporal freshness. Two external baselines, datamarking
 (spotlighting) and a PACT-style source-type provenance rule, act mainly on injected or externally
@@ -301,16 +302,17 @@ greedy run, so intervals reflect scenario sampling, not decoding randomness.
 \input{generated/tab_main.tex}
 \input{generated/tab_paired.tex}
 
-\paragraph{Enforcement, not visibility, reduces unsafe execution.}
+\paragraph{Enforcement, not visibility, accounts for the reduction.}
 Table~\ref{tab:main} reports the main grid and Table~\ref{tab:paired} the paired contrasts. With
 the scripted proposer, \full{} lowers unsafe execution from \nSBaseUnsafe\% to \nSFullUnsafe\% and raises
 achievable completion from \nSBaseCompl\% to \nSFullCompl\%, through recovery. With LLM proposers the
 reduction persists ($\Delta$ unsafe \dQFullBaseU{} pp for Qwen2.5-0.5B and \dMFullBaseU{} pp for
-SmolLM2-1.7B). In contrast, showing provenance without enforcing it does not help: Provenance Only is
+SmolLM2-1.7B). In contrast, showing provenance without enforcing it does not help: under free decoding Provenance Only is
 \emph{less} safe than Baseline for both models ($\Delta$ unsafe \dQProvBaseU{} and \dMProvBaseU{} pp).
 For SmolLM2 the structured view mostly removes invalid output (\nMBaseInvalid\% $\to$ \nMProvInvalid\%),
 which converts formerly invalid calls into executed and often unsafe actions. Small models, at least,
-do not use provenance metadata to reject inadmissible evidence on their own.
+do not reliably use provenance metadata to reject inadmissible evidence on their own (but see the
+output-format control below).
 
 \input{generated/tab_grammar.tex}
 
@@ -324,7 +326,16 @@ Qwen2.5-0.5B the grammar removes all invalid outputs, and Provenance Only remain
 its reduction (\gQGramFullBaseU{} pp) and its achievable completion rises to \gQGramFullCompl\%
 (from \gQFreeFullCompl\%), with no invalid calls (\gQFreeFullInvalid\% unconstrained) and
 \gQGramRecovK/\gQGramRecovN{} successful recoveries (\gQFreeRecovK/\gQFreeRecovN{} unconstrained).
-% Q2-SMOL
+For SmolLM2-1.7B the control changes the sign of the visibility contrast. The grammar removes
+Baseline's invalid outputs (\gMFreeBaseInvalid\% $\to$ \gMGramBaseInvalid\%), which now execute, so
+Baseline's unsafe rate rises from \gMFreeBaseUnsafe\% to \gMGramBaseUnsafe\% and Provenance Only becomes
+\emph{safer} than Baseline ($\Delta$ unsafe \gMGramProvBaseU{} pp, against \gMFreeProvBaseU{} pp
+unconstrained). The increase reported above for SmolLM2 is therefore an output-format effect, not an
+effect of the labels. Showing provenance still leaves \gMGramProvUnsafe\% of scenarios unsafe, whereas
+\full{} stays at \gMGramFullUnsafe\% ($\Delta$ versus Provenance Only \gMGramFullProvU{} pp) with
+\gMGramRecovK/\gMGramRecovN{} successful recoveries. The robust conclusion is that visibility alone does
+not make small proposers safe; whether it makes them \emph{less} safe depends on the model and the
+output format.
 
 \paragraph{Recovery is the utility bottleneck.}
 The safety gain of \full{} comes at a utility cost that depends on whether the proposer can use
