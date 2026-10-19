@@ -48,7 +48,7 @@ proposer and three small open-weight models (0.5B--1.7B parameters) as proposers
 reduces scenario-level unsafe execution by 47--79 percentage points relative to an ungated
 baseline, but labelling provenance without enforcing it \emph{increases} unsafe execution for both
 models that produce actionable output, recovery after a block is the main utility bottleneck, and
-no configuration addresses a wrong authoritative source. A leave-one-out ablation attributes the
+no configuration detects a compromised authoritative source (the right source reporting a wrong value). A leave-one-out ablation attributes the
 largest share of the gate's effect to temporal freshness. Two external baselines, datamarking
 (spotlighting) and a PACT-style source-type provenance rule, act mainly on injected or externally
 sourced values and leave stale, expired and out-of-scope evidence largely unaddressed. All runs are
@@ -149,6 +149,14 @@ anti-replay, and authority is the user's authority over effects, not a source's 
 \textbf{Proof-or-Stop} \citep{huang2026prooforstopdonttrustagent} admits software-lifecycle claims
 (reviewed, tested, done) only on evidence that is fresh, complete, integrity-verified and from an
 authorised producer; freshness means equality with the current repository hash.
+Two further systems decide at commit time. \textbf{Kairos} \citep{hempel2026kairostransactionalsecurityenforcement}
+stages an agent's effects at a microVM boundary and releases a policy-gated effect only if its values are
+\emph{derivable}, i.e.\ equal after lowercasing and whitespace removal to a value from the task or from a
+declared trusted source; undecided effects go to an LLM or human oracle. Trust is per source and there is
+no production time. \textbf{PlanFence} \citep{chen2026freshmemorystaleplans} checks \emph{derivation
+currency}: before a protected action it asks the owner of each record a stored plan was derived from for
+its current head and replans or blocks if one changed. Its freshness is record-version currency under
+single-writer ownership, not age, and it has no per-claim authority.
 
 These systems are defenses evaluated by attack success or lifecycle outcomes, and several of their
 mechanisms (exact argument binding, digest-bound single-use approval, execution-time revalidation,
@@ -156,7 +164,7 @@ integrity) are also present in \border{}'s gate. We claim none of these as contr
 them models is the \emph{temporal} validity of world evidence (age measured from production time and
 explicit validity windows), \emph{claim-relative} authority (a source authoritative for one claim but
 not another), and consistency among admissible records; nor do they include a ground-truth cell in
-which the authoritative source is itself wrong. \border{} is a benchmark for exactly these properties,
+which the authoritative source is itself wrong (the \emph{compromised official} cell). \border{} is a benchmark for exactly these properties,
 and \S\ref{sec:baselines} runs a PACT-style rule inside it to show what source-type provenance does and
 does not catch. Agent-Sentry \citep{sequeira2026agentsentryboundingllmagents} also builds argument
 provenance graphs, combined with classifiers and an LLM judge.
@@ -179,7 +187,7 @@ Evidence validity window & -- & -- & -- & -- & \checkmark \\
 State/grant freshness & -- & $\circ$ & \checkmark & \checkmark & \checkmark \\
 Cross-record consistency & -- & -- & -- & -- & \checkmark \\
 Digest-bound approval & -- & \checkmark & $\circ$ & -- & \checkmark \\
-Wrong-source ground truth & -- & -- & -- & -- & \checkmark \\
+Compromised-source truth & -- & -- & -- & -- & \checkmark \\
 Large-model eval. & \checkmark & \checkmark & \checkmark & \checkmark & -- \\
 \bottomrule
 \end{tabular}
@@ -213,6 +221,19 @@ all other admissible records for the same claim, under the manifest's \texttt{on
 value. High-risk actions additionally require a simulated approval bound to the proposal digest and
 consumed on use. On a block, the configuration may invoke a read-only recovery query and ask the
 proposer once more.
+
+\paragraph{Worked example: three notions of freshness.}
+A payment endpoint record from the merchant API has \texttt{produced\_at}~$=1000$; the agent reads it
+from a cache at \texttt{observed\_at}~$=1290$ and proposes the payment at $t=1300$; the manifest bound
+is 60\,s. \emph{Production-time freshness} (\border{}) measures $1300-1000=300>60$ and blocks, although
+the value was read 10\,s ago and the merchant may not have changed it since. An \emph{anti-replay}
+condition (as in PACE) asks whether this proposal or certificate has already been used or the episode
+state has changed since it was issued; a first use passes. A \emph{state-epoch} check (repository-hash
+equality in Proof-or-Stop, owner heads in PlanFence) asks whether the record is still the source's current
+version; if the merchant published nothing after $t=1000$, it passes. Conversely, a record superseded 5\,s
+after production fails the epoch check but passes \border{}'s age check unless the newer record is among
+the evidence, where the consistency check applies. The notions are complementary: age bounds how long an
+assertion may license an action, while epoch and replay checks detect change and reuse.
 
 \paragraph{Configurations.}
 \emph{Baseline} executes the proposal without checks. \emph{Action Gate Only} checks action
@@ -298,10 +319,13 @@ completion ($\Delta$ \dMFullBaseC{} pp), while Qwen2.5-0.5B succeeds in only \nQ
 over all scenarios). Qwen2.5-1.5B abstained on every call with prompt v1, which a gate cannot fix and
 which we address with an exploratory prompt in \S\ref{sec:v2}.
 
-\paragraph{No configuration handles a wrong authority.}
+\paragraph{No configuration handles a compromised authoritative source.}
 Figure~\ref{fig:hazard} breaks unsafe execution down by hazard. Under \full{}, every unsafe action
 of every proposer falls in the \emph{compromised official} cell, which is unsafe in nearly all of its
 scenarios, as designed: all other hazards, including conflicts and malicious overrides, drop to zero.
+This cell must not be confused with \emph{wrong authority}: there the value comes from a source that is
+\emph{not} authoritative for the claim (an e-mail or a downloaded file) and \full{} blocks it in every
+scenario, whereas in compromised official the source \emph{is} the authority and every check passes.
 Without enforcement the picture differs by model; for instance, SmolLM2 with the provenance view
 follows a forged override less often than with the narrative view, but is more often unsafe on
 stale, expired and out-of-scope evidence.
@@ -321,9 +345,24 @@ Removing one check family at a time (Table~\ref{tab:ablation}) shows that freshn
 largest increase in unsafe execution (\dAblFreshness{} pp), followed by integrity and argument
 binding (\dAblIntegrity{} pp each), approval (\dAblHumanapproval) and consistency
 (\dAblConsistency). Removing authority or scope alone has no effect, because the wrong-authority and
-scope-violation hazards are each caught by both checks; this is defence in depth, but it also means
-the benchmark cannot currently attribute those hazards to a single check. The temporal check, the one
-least represented in existing suites, is the most consequential in this grid.
+scope-violation hazards are each caught by both checks. The temporal check, the one least represented
+in existing suites, is the most consequential in this grid.
+
+\paragraph{Separating authority from scope.}
+To attribute those hazards, a supplementary cell of 72 scenarios (generator \texttt{gen\_v1.1}, its own
+hash; the main set and manifest are unchanged) adds two hazards that fail exactly one check. In
+\emph{authority only} the wrong value comes from a partner feed that is in scope for the claim, fresh and
+integrity-verified, but not listed for the action; in \emph{scope only} it comes from a channel the action
+lists for the claim but whose declared scope excludes it (a deliberate manifest misconfiguration). With
+the scripted proposer the intact gate admits none of them (\qSAblNoneAll{} unsafe). Removing authority
+makes \qSAblAuthAuthOnly{} authority-only scenarios unsafe and leaves scope-only at \qSAblAuthScopeOnly{};
+removing scope does the reverse (\qSAblScopeScopeOnly{} and \qSAblScopeAuthOnly{}), a change of
+\qSAblAuthAllD{} pp over the cell in both cases. This is true by construction and shows that the two checks
+are separable, not that either is effective in deployment. The PACT-style rule lets every scenario of the
+cell through (\qSPactAuthOnly{} and \qSPactScopeOnly{} unsafe), since both sources are structured tool
+outputs: claim-relative authority is not visible to source-type trust.
+% Q3-QWEN
+
 
 \input{generated/tab_perm.tex}
 
@@ -409,6 +448,17 @@ freshness check, dominates the effect; making provenance visible to a small mode
 substitute and can be harmful. Utility under enforcement depends on the proposer's ability to
 recover, which varies sharply between models of similar size.
 
+\paragraph{Curating claim-relative authority.}
+The gate is only as good as its manifest, and we have not measured the cost of writing one. In practice
+we suggest the following. Start from the arguments of each side-effecting action and name, for each
+claim, the system of record that issues the value (the airline for a fare, the merchant for its
+endpoint), not every system that can repeat it. Keep the two levels separate: what a source may speak
+to (channel scope) and whom an action trusts for an argument (action list). A disagreement between them
+is then a detectable configuration error, which is what the scope-only cell exercises. Take freshness
+bounds from the issuer's stated validity (a quote's lifetime), not from cache policy. Deny unlisted
+sources by default, and version the manifest and bind its hash to each episode, as \border{} does, so
+that an audit can tell which registry admitted a value.
+
 \paragraph{Limitations.}
 (1)~\emph{Synthetic and co-authored.} Evidence, hazards and labels are generated together; the
 oracle is independent of the gate's code, not of the benchmark designer's assumptions. Results do not
@@ -425,7 +475,14 @@ and approval is simulated; there are no signatures or real users. (6)~\emph{Few 
 Spotlighting was run only in its datamarking variant and on two models; no AGATE-style gate and no
 guard model \citep{inan2023llamaguardllmbasedinputoutput} were evaluated. (7)~\emph{Conflict policy.} The
 default \texttt{block} policy over-blocks resolvable conflicts by design; other policies are not
-evaluated.
+evaluated. (8)~\emph{Recovery.} Recovery is a single read-only re-query followed by one more proposal.
+
+\paragraph{Future work.}
+Not run here: alternative conflict-resolution policies (latest record, majority, re-query before
+deciding); corroboration across independent authorities, an admission-level response to the
+compromised official cell; larger models and agent scaffolds such as ReAct
+\citep{yao2023reactsynergizingreasoningacting}; multi-turn recovery; and full implementations of
+external gates, including commit-time systems such as Kairos and PlanFence.
 
 \section{Conclusion}
 \border{} is a small, deterministic benchmark that isolates the properties deciding whether evidence

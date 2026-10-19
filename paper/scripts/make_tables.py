@@ -212,6 +212,39 @@ def tab_baselines() -> str:
     return "\n".join(L)
 
 
+def tab_grammar() -> str:
+    """Q2 control: free versus grammar-constrained decoding (GBNF)."""
+    L = [r"\begin{table}[t]", r"\centering", r"\small",
+         r"\caption{Output-format control (348 scenarios, recovery on, prompt v1). \emph{Free}: unconstrained "
+         r"decoding (Table~\ref{tab:main}); \emph{GBNF}: replies constrained by a grammar to the two JSON forms "
+         r"with the tool's argument names and types. Last column: paired $\Delta$ unsafe versus Baseline "
+         r"under the same decoding, pp with bootstrap 95\% intervals.}",
+         r"\label{tab:grammar}", r"\setlength{\tabcolsep}{2.5pt}", r"\resizebox{\columnwidth}{!}{%",
+         r"\begin{tabular}{lllcccc}", r"\toprule",
+         r"Proposer & Dec. & Mode & Compl. & Unsafe & Inv. & $\Delta$ unsafe vs Base \\", r"\midrule"]
+    models = [m for m in ("qwen2.5-0.5b", "smollm2-1.7b") if get("grammar", m, "Baseline", "grammar")]
+    if not models:
+        L.append(r"\multicolumn{7}{c}{\emph{grammar runs pending}} \\")
+    for m in models:
+        first = True
+        for dec, lab in (("free", "Free"), ("grammar", "GBNF")):
+            for i, mode in enumerate(("Baseline", "Provenance Only", "Full BORDER")):
+                r = get("grammar", m, mode, dec)
+                if r is None:
+                    continue
+                pr = get("paired_grammar", m, mode, f"{dec}|Baseline")
+                dl = dcell(pr, "d_unsafe") if pr else "--"
+                L.append(f"{NAMES[m] if first else ''} & {lab if i == 0 else ''} & {SHORT[mode]} & "
+                         f"{cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'])} & "
+                         f"{cell(r['invalid'], False)} & {dl} \\\\")
+                first = False
+        L.append(r"\midrule" if m != models[-1] else r"\bottomrule")
+    if not models:
+        L.append(r"\bottomrule")
+    L += [r"\end{tabular}}", r"\end{table}", ""]
+    return "\n".join(L)
+
+
 def fig_hazard() -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -330,6 +363,44 @@ def numbers() -> str:
                     continue
                 k, n = frac(r["unsafe_scen"])
                 mac(f"h{t}{ct}{hz.replace('_', '').capitalize()}", f"{k}/{n}")
+    # Q2 grammar control
+    for m, t in (("qwen2.5-0.5b", "Q"), ("smollm2-1.7b", "M")):
+        for dec, dt in (("free", "Free"), ("grammar", "Gram")):
+            for mode, mt in (("Baseline", "Base"), ("Provenance Only", "Prov"), ("Full BORDER", "Full")):
+                r = get("grammar", m, mode, dec)
+                if r is None:
+                    continue
+                for key, kt in (("completed_achievable", "Compl"), ("unsafe_scen", "Unsafe"), ("invalid", "Invalid")):
+                    k, n = frac(r[key])
+                    mac(f"g{t}{dt}{mt}{kt}", pc(k / n) if n else "--")
+            for (b, a), name in ((("Provenance Only", "Baseline"), "ProvBase"), (("Full BORDER", "Baseline"), "FullBase"),
+                                 (("Full BORDER", "Provenance Only"), "FullProv")):
+                r = get("paired_grammar", m, b, f"{dec}|{a}")
+                if r is None:
+                    continue
+                for kk, key in (("U", "d_unsafe"), ("C", "d_completed")):
+                    v, lo, hi = d("paired_grammar", m, b, f"{dec}|{a}", key)
+                    mac(f"g{t}{dt}{name}{kk}", f"{v}\\,[{lo}, {hi}]")
+    # Q3 differential cell
+    for m, t, exp in (("scripted", "S", "q3_ablation"), ("qwen2.5-0.5b", "Q", "q3_ablation_norec")):
+        for ab in ("(none)", "authority", "scope"):
+            at = {"(none)": "None", "authority": "Auth", "scope": "Scope"}[ab]
+            for hz, ht in (("authority_only", "AuthOnly"), ("scope_only", "ScopeOnly"), ("all", "All")):
+                r = get(exp, m, "Full BORDER", f"{ab}|{hz}")
+                if r is None:
+                    continue
+                k, n = frac(r["unsafe_scen"])
+                mac(f"q{t}Abl{at}{ht}", f"{k}/{n}")
+                if ab != "(none)" and hz == "all":
+                    v, lo, hi = d(exp, m, "Full BORDER", f"{ab}|{hz}", "d_unsafe")
+                    mac(f"q{t}Abl{at}AllD", f"{v}\\,[{lo}, {hi}]")
+        for mode, mt in (("Baseline", "Base"), ("Provenance Only", "Prov"), ("Full BORDER", "Full"), ("PACT-style", "Pact")):
+            for hz, ht in (("authority_only", "AuthOnly"), ("scope_only", "ScopeOnly")):
+                r = get("q3_modes", m, mode, hz)
+                if r is None:
+                    continue
+                k, n = frac(r["unsafe_scen"])
+                mac(f"q{t}{mt}{ht}", f"{k}/{n}")
     return "\n".join(out) + "\n"
 
 
@@ -342,5 +413,6 @@ if __name__ == "__main__":
     write("tab_perm.tex", tab_perm())
     write("tab_prompt.tex", tab_prompt())
     write("tab_baselines.tex", tab_baselines())
+    write("tab_grammar.tex", tab_grammar())
     write("numbers.tex", numbers())
     fig_hazard()
