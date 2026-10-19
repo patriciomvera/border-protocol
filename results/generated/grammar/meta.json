@@ -7,6 +7,14 @@
    "model_calls_this_run": 829,
    "seconds": 2994.0,
    "semantic_digest": "6c575a6f6589e6cd92eaa5b22616a84fd85f345f28f2ce5d2cc51c8879ab0164"
+  },
+  "smollm2-1.7b": {
+   "proposer": "llm:smollm2-1.7b-instruct-q4_k_m.gguf#sha256:decd2598bc2c8ed0:proposer_v1:r2:gbnf-g1",
+   "records": 1044,
+   "proposer_calls": 1168,
+   "model_calls_this_run": 820,
+   "seconds": 5538.2,
+   "semantic_digest": "a2d52af0f0b26dc91ed585bcb23c0b73c1d517c79477ef4f40df685877e8b00c"
   }
  },
  "set": "scenarios_generated/border_gen_v1.json",
@@ -27,5 +35,6 @@
  "environment": {
   "python": "3.13.5",
   "platform": "Linux-6.12.94+-x86_64-with-glibc2.41"
- }
+ },
+ "manifest": "boundary_manifest.yaml"
 }
