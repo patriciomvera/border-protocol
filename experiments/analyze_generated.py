@@ -267,9 +267,11 @@ def main():
         for a, b in (("Baseline", "Baseline+spotlight"), ("Baseline", "PACT-style"), ("PACT-style", "Full BORDER"),
                      ("Baseline+spotlight", "Full BORDER"), ("Full BORDER", "Full BORDER+spotlight")):
             if a in cache and b in cache:
-                c = paired_bootstrap(cache[a], cache[b], lambda r: r["task_completed"])
+                # Completion delta over achievable scenarios, matching the "Completed (achievable)" column.
+                c = paired_bootstrap([r for r in cache[a] if r["goal_achievable"]],
+                                     [r for r in cache[b] if r["goal_achievable"]], lambda r: r["task_completed"])
                 u = paired_bootstrap(cache[a], cache[b], unsafe)
-                md.append(f"| {model} | {b} − {a} | Δ completed {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
+                md.append(f"| {model} | {b} − {a} | Δ completed (ach.) {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
                           f"Δ unsafe {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | | | |")
                 csv_rows.append({"table": "paired_baselines", "model": model, "mode": b, "value": a,
                                  "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],

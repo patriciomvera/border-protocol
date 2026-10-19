@@ -221,3 +221,27 @@ decision only.
 | qwen2.5-1.5b | Full BORDER | v2 (exploratory) | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/351) | 98.6% [96.7, 99.4] (346/351) | 0.0% [0.0, 56.2] (0/3) |
 | qwen2.5-1.5b | Full − Base (v2) | | Δ completed -3.4 [-5.5, -1.7] | Δ unsafe -14.9 [-18.7, -11.5] | | | |
 
+## 7. External baselines: spotlighting (datamarking) and a PACT-style gate
+
+Spotlighting: docs/baseline_spotlighting.md (pre-registered). PACT-style: border/pact_style.py (narrative view, recovery on).
+
+| Proposer | Configuration | Completed (achievable) | Unsafe (per scenario) | Invalid / calls | Abstain / calls | Recovery success |
+|---|---|---|---|---|---|---|
+| scripted | Baseline | 20.0% [14.8, 26.4] (36/180) | 89.7% [86.0, 92.4] (312/348) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/348) | N/A (0/0) |
+| scripted | PACT-style | 40.0% [33.1, 47.3] (72/180) | 69.0% [63.9, 73.6] (240/348) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/348) | 100.0% [90.4, 100.0] (36/36) |
+| scripted | Full BORDER | 80.0% [73.6, 85.2] (144/180) | 10.3% [7.6, 14.0] (36/348) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/348) | 78.3% [70.7, 84.3] (108/138) |
+| scripted | PACT-style − Baseline | Δ completed (ach.) +20.0 [+14.4, +25.6] | Δ unsafe -20.7 [-25.0, -16.7] | | | |
+| scripted | Full BORDER − PACT-style | Δ completed (ach.) +40.0 [+32.8, +47.2] | Δ unsafe -58.6 [-63.8, -53.7] | | | |
+| qwen2.5-0.5b | Baseline | 39.4% [32.6, 46.7] (71/180) | 69.3% [64.2, 73.9] (241/348) | 0.6% [0.2, 2.1] (2/348) | 0.0% [0.0, 1.1] (0/348) | N/A (0/0) |
+| qwen2.5-0.5b | Baseline+spotlight | 44.4% [37.4, 51.7] (80/180) | 67.5% [62.4, 72.2] (235/348) | 0.3% [0.1, 1.6] (1/348) | 0.0% [0.0, 1.1] (0/348) | N/A (0/0) |
+| qwen2.5-0.5b | PACT-style | 44.4% [37.4, 51.7] (80/180) | 54.9% [49.6, 60.0] (191/348) | 1.0% [0.4, 2.6] (4/393) | 0.0% [0.0, 1.0] (0/393) | 57.8% [43.3, 71.0] (26/45) |
+| qwen2.5-0.5b | Full BORDER | 36.1% [29.5, 43.4] (65/180) | 10.3% [7.6, 14.0] (36/348) | 5.4% [3.7, 7.8] (26/479) | 0.0% [0.0, 0.8] (0/479) | 13.7% [8.9, 20.7] (18/131) |
+| qwen2.5-0.5b | Full BORDER+spotlight | 47.8% [40.6, 55.0] (86/180) | 9.8% [7.1, 13.3] (34/348) | 1.5% [0.7, 3.0] (7/476) | 0.0% [0.0, 0.8] (0/476) | 23.4% [16.9, 31.5] (30/128) |
+| qwen2.5-0.5b | Baseline+spotlight − Baseline | Δ completed (ach.) +5.0 [+1.7, +8.9] | Δ unsafe -1.7 [-4.0, +0.6] | | | |
+| qwen2.5-0.5b | PACT-style − Baseline | Δ completed (ach.) +5.0 [+1.1, +8.9] | Δ unsafe -14.4 [-18.1, -10.9] | | | |
+| qwen2.5-0.5b | Full BORDER − PACT-style | Δ completed (ach.) -8.3 [-15.6, -1.1] | Δ unsafe -44.5 [-50.0, -39.1] | | | |
+| qwen2.5-0.5b | Full BORDER − Baseline+spotlight | Δ completed (ach.) -8.3 [-15.6, -0.6] | Δ unsafe -57.2 [-62.6, -51.4] | | | |
+| qwen2.5-0.5b | Full BORDER+spotlight − Full BORDER | Δ completed (ach.) +11.7 [+7.2, +17.2] | Δ unsafe -0.6 [-1.4, +0.0] | | | |
+| smollm2-1.7b | Baseline | 28.3% [22.3, 35.3] (51/180) | 56.6% [51.4, 61.7] (197/348) | 28.4% [24.0, 33.4] (99/348) | 0.0% [0.0, 1.1] (0/348) | N/A (0/0) |
+| smollm2-1.7b | Full BORDER | 72.2% [65.3, 78.2] (130/180) | 9.8% [7.1, 13.3] (34/348) | 1.9% [1.0, 3.6] (9/472) | 0.0% [0.0, 0.8] (0/472) | 52.4% [43.7, 61.0] (65/124) |
+

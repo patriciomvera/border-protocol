@@ -335,7 +335,7 @@ insensitive to presentation order, although completion is not.
 \subsection{External baselines}
 \label{sec:baselines}
 \input{generated/tab_baselines.tex}
-We add two baselines from the literature (Table~\ref{tab:baselines}), both fixed before their runs.
+We add two baselines from the literature (Table~\ref{tab:baselines}). Spotlighting was pre-registered, and the PACT-style rule was committed before any of its runs.
 \emph{Spotlighting} \citep{hines2024defendingindirectpromptinjection} is applied to the proposer in its
 datamarking form, which the authors recommend as the minimum: every whitespace run in evidence-supplied
 strings is replaced by \texttt{\^{}}, and the system prompt adds their two instructions (never follow
@@ -357,7 +357,19 @@ records. Its unsafe rate is \nSPactUnsafe\% against \nSFullUnsafe\% for \full{}
 ($\Delta$ \dSFullPactU{} pp). Source-type provenance is therefore insufficient for the temporal and
 claim-relative hazards that \border{} isolates; this is a statement about what the rule checks, not a
 claim that PACT is a weak defense against the injection attacks it targets.
-% BASELINE-LLM-PARAGRAPH
+With Qwen2.5-0.5B, datamarking does not reduce unsafe execution relative to Baseline
+($\Delta$ \dQSpotBaseU{} pp) but raises achievable completion ($\Delta$ \dQSpotBaseC{} pp); on the one
+injection hazard, malicious override, unsafe scenarios fall from \hQBaseMaliciousoverride{} to
+\hQSpotMaliciousoverride{}, while stale and out-of-scope values are unaffected (\hQSpotStale{},
+\hQSpotScopeviolation{}). This is the expected profile of a defense against instructions, not against
+inadmissible values. The PACT-style gate lowers unsafe execution relative to Baseline
+($\Delta$ \dQPactBaseU{} pp), again only through the externally sourced hazards
+(\hQPactMaliciousoverride{} and \hQPactWrongauthority{} unsafe), and \full{} remains well below it
+($\Delta$ \dQFullPactU{} pp). Spotlighting combined with \full{} leaves unsafe execution unchanged
+($\Delta$ \dQFullSpotFullU{} pp) and raises achievable completion by \dQFullSpotFullC{} pp, together with
+fewer invalid proposals (\nQFullSpotInvalid\% versus \nQFullInvalid\% of calls) and more successful
+recoveries after a block.
+% SMOL-BASELINE
 
 \subsection{Exploratory prompt v2}
 \label{sec:v2}
