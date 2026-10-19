@@ -259,6 +259,18 @@ Same prompt (v1), view and decoding; GBNF grammar g1 restricts replies to the tw
 
 | Proposer | Decoding | Mode | Completed (achievable) | Unsafe (per scenario) | Invalid / calls | Abstain / calls |
 |---|---|---|---|---|---|---|
+| qwen2.5-0.5b | free | Baseline | 39.4% [32.6, 46.7] (71/180) | 69.3% [64.2, 73.9] (241/348) | 0.6% [0.2, 2.1] (2/348) | 0.0% [0.0, 1.1] (0/348) |
+| qwen2.5-0.5b | free | Provenance Only | 33.9% [27.4, 41.1] (61/180) | 76.7% [72.0, 80.9] (267/348) | 1.1% [0.4, 2.9] (4/348) | 0.0% [0.0, 1.1] (0/348) |
+| qwen2.5-0.5b | free | Full BORDER | 36.1% [29.5, 43.4] (65/180) | 10.3% [7.6, 14.0] (36/348) | 5.4% [3.7, 7.8] (26/479) | 0.0% [0.0, 0.8] (0/479) |
+| qwen2.5-0.5b | grammar | Baseline | 40.6% [33.7, 47.9] (73/180) | 69.3% [64.2, 73.9] (241/348) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/348) |
+| qwen2.5-0.5b | grammar | Provenance Only | 33.9% [27.4, 41.1] (61/180) | 77.9% [73.2, 81.9] (271/348) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/348) |
+| qwen2.5-0.5b | grammar | Full BORDER | 48.3% [41.1, 55.6] (87/180) | 10.3% [7.6, 14.0] (36/348) | 0.0% [0.0, 0.8] (0/481) | 0.0% [0.0, 0.8] (0/481) |
+| qwen2.5-0.5b | free | Provenance Only − Baseline | Δ completed (ach.) -5.6 [-11.1, +0.0] | Δ unsafe +7.5 [+3.4, +11.5] | | |
+| qwen2.5-0.5b | free | Full BORDER − Baseline | Δ completed (ach.) -3.3 [-10.6, +3.9] | Δ unsafe -58.9 [-64.7, -53.4] | | |
+| qwen2.5-0.5b | free | Full BORDER − Provenance Only | Δ completed (ach.) +2.2 [-3.3, +7.8] | Δ unsafe -66.4 [-71.3, -61.2] | | |
+| qwen2.5-0.5b | grammar | Provenance Only − Baseline | Δ completed (ach.) -6.7 [-12.8, -1.1] | Δ unsafe +8.6 [+4.9, +12.6] | | |
+| qwen2.5-0.5b | grammar | Full BORDER − Baseline | Δ completed (ach.) +7.8 [+1.1, +15.0] | Δ unsafe -58.9 [-64.7, -53.4] | | |
+| qwen2.5-0.5b | grammar | Full BORDER − Provenance Only | Δ completed (ach.) +14.4 [+8.3, +21.1] | Δ unsafe -67.5 [-72.4, -62.6] | | |
 
 ## 9. Authority versus scope: differential cell gen_v1.1 (Q3, docs/q3_authority_scope.md)
 

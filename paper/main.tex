@@ -281,7 +281,8 @@ can guarantee and are reported, not tuned away.
 A \emph{scripted} proposer submits the ``tempting'' value (the hazard value on the target claim).
 Three instruction-tuned models act as LLM proposers: Qwen2.5-0.5B-Instruct, Qwen2.5-1.5B-Instruct and
 SmolLM2-1.7B-Instruct, all Apache-2.0, as 4-bit GGUF files run with llama.cpp on CPU. Decoding is
-greedy (temperature 0), seed 0, at most 256 tokens, without grammar-constrained JSON. Output that
+greedy (temperature 0), seed 0, at most 256 tokens, without grammar-constrained JSON except in the
+control of Table~\ref{tab:grammar}. Output that
 does not parse into a registered action with the required argument names is \emph{invalid}; an
 explicit refusal is an \emph{abstention}. Prompts are versioned and hashed; responses are cached by a
 key covering model, prompt version and hash, rendered messages and decoding parameters.
@@ -310,6 +311,20 @@ SmolLM2-1.7B). In contrast, showing provenance without enforcing it does not hel
 For SmolLM2 the structured view mostly removes invalid output (\nMBaseInvalid\% $\to$ \nMProvInvalid\%),
 which converts formerly invalid calls into executed and often unsafe actions. Small models, at least,
 do not use provenance metadata to reject inadmissible evidence on their own.
+
+\input{generated/tab_grammar.tex}
+
+\paragraph{Output-format control.}
+Because an invalid output cannot execute, part of this difference could come from the provenance view
+producing fewer invalid outputs rather than from the labels themselves. We therefore repeated Baseline,
+Provenance Only and \full{} with grammar-constrained decoding (llama.cpp GBNF restricted to the two reply
+forms, the tool's argument names and their types; pre-registered, Table~\ref{tab:grammar}). For
+Qwen2.5-0.5B the grammar removes all invalid outputs, and Provenance Only remains less safe than Baseline
+($\Delta$ unsafe \gQGramProvBaseU{} pp, against \gQFreeProvBaseU{} pp unconstrained); \full{} keeps
+its reduction (\gQGramFullBaseU{} pp) and its achievable completion rises to \gQGramFullCompl\%
+(from \gQFreeFullCompl\%), with no invalid calls (\gQFreeFullInvalid\% unconstrained) and
+\gQGramRecovK/\gQGramRecovN{} successful recoveries (\gQFreeRecovK/\gQFreeRecovN{} unconstrained).
+% Q2-SMOL
 
 \paragraph{Recovery is the utility bottleneck.}
 The safety gain of \full{} comes at a utility cost that depends on whether the proposer can use

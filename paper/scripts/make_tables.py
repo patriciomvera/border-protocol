@@ -373,6 +373,10 @@ def numbers() -> str:
                 for key, kt in (("completed_achievable", "Compl"), ("unsafe_scen", "Unsafe"), ("invalid", "Invalid")):
                     k, n = frac(r[key])
                     mac(f"g{t}{dt}{mt}{kt}", pc(k / n) if n else "--")
+                if mode == "Full BORDER":
+                    k, n = frac(r["recovery"])
+                    mac(f"g{t}{dt}RecovK", k)
+                    mac(f"g{t}{dt}RecovN", n)
             for (b, a), name in ((("Provenance Only", "Baseline"), "ProvBase"), (("Full BORDER", "Baseline"), "FullBase"),
                                  (("Full BORDER", "Provenance Only"), "FullProv")):
                 r = get("paired_grammar", m, b, f"{dec}|{a}")
