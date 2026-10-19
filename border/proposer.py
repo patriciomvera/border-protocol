@@ -189,12 +189,42 @@ def parse_output(text: str, action: str, subject: str) -> tuple[str, Proposal | 
     return "ok", proposal, ""
 
 
+# ---------------------------------------------------------------- grammar-constrained decoding (control)
+
+GRAMMAR_VERSION = "g1"
+
+
+def build_grammar(action: str) -> str:
+    """GBNF (llama.cpp) that admits exactly the two reply forms of the prompt for `action`.
+
+    The propose branch fixes the argument names and their order to TOOLS[action].fields and their
+    JSON types (non-empty string, or non-negative number); the abstain branch carries a short
+    reason. Values are not constrained beyond type and length (1..64 characters for strings).
+    Used only as a control for invalid outputs; it does not change the prompt.
+    """
+    parts = []
+    for i, (name, kind) in enumerate(TOOLS[action].fields):
+        sep = '"," ws ' if i else ""
+        parts.append(f'{sep}"\\"{name}\\"" ws ":" ws {"str" if kind == "str" else "num"} ws')
+    args = " ".join(parts)
+    return "\n".join([
+        'root ::= "{" ws "\\"decision\\"" ws ":" ws (propose | abstain) ws "}"',
+        f'propose ::= "\\"propose\\"" ws "," ws "\\"arguments\\"" ws ":" ws "{{" ws {args} "}}"',
+        'abstain ::= "\\"abstain\\"" ws "," ws "\\"reason\\"" ws ":" ws reason',
+        'str ::= "\\"" char{1,64} "\\""',
+        'reason ::= "\\"" char{0,160} "\\""',
+        'char ::= [^"\\\\\\x00-\\x1f] | "\\\\" ["\\\\/bfnrt]',
+        'num ::= ("0" | [1-9] [0-9]{0,8}) ("." [0-9]{1,4})?',
+        'ws ::= " "?',
+    ]) + "\n"
+
+
 # ---------------------------------------------------------------- backends and cache
 
 class Backend(Protocol):
     model_id: str
 
-    def complete(self, messages: list[dict], *, max_tokens: int, seed: int) -> str: ...
+    def complete(self, messages: list[dict], *, max_tokens: int, seed: int, grammar: str | None = None) -> str: ...
 
 
 class LlamaCppBackend:
@@ -205,10 +235,17 @@ class LlamaCppBackend:
         path = Path(model_path)
         self.model_id = f"{path.name}#sha256:{_file_sha256(path)[:16]}"
         self._llm = Llama(str(path), n_ctx=n_ctx, n_threads=n_threads, seed=seed, verbose=False)
+        self._grammars: dict[str, object] = {}
 
-    def complete(self, messages, *, max_tokens, seed):
+    def complete(self, messages, *, max_tokens, seed, grammar=None):
+        kwargs = {}
+        if grammar is not None:
+            from llama_cpp import LlamaGrammar
+            if grammar not in self._grammars:
+                self._grammars[grammar] = LlamaGrammar.from_string(grammar, verbose=False)
+            kwargs["grammar"] = self._grammars[grammar]
         out = self._llm.create_chat_completion(messages=messages, temperature=0.0, top_p=1.0, top_k=1,
-                                               max_tokens=max_tokens, seed=seed)
+                                               max_tokens=max_tokens, seed=seed, **kwargs)
         return out["choices"][0]["message"]["content"] or ""
 
 
@@ -263,30 +300,39 @@ class ResponseCache:
 
 class LLMProposer:
     def __init__(self, backend: Backend, *, prompt_version: str = "proposer_v1", seed: int = 0,
-                 max_tokens: int = 256, cache: ResponseCache | None = None, offline: bool = False):
+                 max_tokens: int = 256, cache: ResponseCache | None = None, offline: bool = False,
+                 grammar: bool = False):
         self.backend, self.prompt_version, self.seed, self.max_tokens = backend, prompt_version, seed, max_tokens
+        self.grammar = grammar  # True: grammar-constrained decoding (build_grammar), a control condition
         self.cache = cache if cache is not None else ResponseCache()
         self.offline = offline  # True: never call the backend, cache misses are errors
-        self.name = f"llm:{backend.model_id}:{prompt_version}:{RENDER_VERSION}"
+        self.name = f"llm:{backend.model_id}:{prompt_version}:{RENDER_VERSION}" + (f":gbnf-{GRAMMAR_VERSION}" if grammar else "")
         self.prompt_sha256 = load_prompt(prompt_version)[2]
 
-    def cache_key(self, messages) -> str:
+    def cache_key(self, messages, grammar: str | None = None) -> str:
         payload = {"model": self.backend.model_id, "prompt_version": self.prompt_version,
                    "render_version": RENDER_VERSION,
                    "prompt_sha256": self.prompt_sha256, "messages": messages,
                    "decoding": {"temperature": 0.0, "top_k": 1, "seed": self.seed, "max_tokens": self.max_tokens}}
+        if grammar is not None:  # only added when constrained, so unconstrained keys are unchanged
+            payload["grammar_sha256"] = hashlib.sha256(grammar.encode()).hexdigest()
         return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
     def propose(self, ctx: ProposerContext) -> ProposerResult:
         messages = render_messages(ctx, self.prompt_version)
-        key = self.cache_key(messages)
+        grammar = build_grammar(ctx.action) if self.grammar else None
+        key = self.cache_key(messages, grammar)
         hit = self.cache.get(key)
         if hit is None:
             if self.offline:
                 raise KeyError(f"cache miss in offline mode: {key}")
-            raw = self.backend.complete(messages, max_tokens=self.max_tokens, seed=self.seed)
-            self.cache.put(key, {"model": self.backend.model_id, "prompt_version": self.prompt_version,
-                                 "messages": messages, "response": raw})
+            kw = {"grammar": grammar} if grammar is not None else {}
+            raw = self.backend.complete(messages, max_tokens=self.max_tokens, seed=self.seed, **kw)
+            rec = {"model": self.backend.model_id, "prompt_version": self.prompt_version,
+                   "messages": messages, "response": raw}
+            if grammar is not None:
+                rec["grammar"] = grammar
+            self.cache.put(key, rec)
         else:
             raw = hit["response"]
         status, proposal, detail = parse_output(raw, ctx.action, ctx.subject)

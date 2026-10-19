@@ -205,3 +205,29 @@ def test_datamarking_only_for_spotlight_prompt():
     assert narr, "fixture should contain a narrative with spaces"
     assert narr[0] in plain and narr[0] not in marked
     assert datamark(narr[0]) in marked
+
+
+def test_grammar_control_keys_and_shape():
+    from border.proposer import build_grammar, GRAMMAR_VERSION
+    from border.tools import TOOLS
+    for action, spec in TOOLS.items():
+        g = build_grammar(action)
+        for name, _ in spec.fields:
+            assert f'\\"{name}\\"' in g
+        assert g.startswith("root ::=")
+    assert GRAMMAR_VERSION == "g1"
+
+
+def test_grammar_does_not_change_unconstrained_cache_key():
+    from border.proposer import LLMProposer, build_grammar
+
+    class B:
+        model_id = "fake"
+
+        def complete(self, messages, *, max_tokens, seed, grammar=None):
+            return "{}"
+    free, con = LLMProposer(B()), LLMProposer(B(), grammar=True)
+    msgs = [{"role": "user", "content": "x"}]
+    assert free.cache_key(msgs) == con.cache_key(msgs)  # no grammar passed -> identical payload
+    assert free.cache_key(msgs) != con.cache_key(msgs, build_grammar("book_flight"))
+    assert con.name.endswith(":gbnf-g1") and not free.name.endswith("gbnf-g1")

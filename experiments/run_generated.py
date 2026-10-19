@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--prompt-version", default="proposer_v1")
+    ap.add_argument("--grammar", action="store_true", help="grammar-constrained decoding (GBNF control)")
     ap.add_argument("--modes", nargs="+", default=list(MODES), choices=list(MODES) + list(EXTRA_MODES))
     args = ap.parse_args()
     items, scenarios = load_set(args.set)
@@ -90,7 +91,7 @@ def main():
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"runs": {}}
     meta.update(set=str(args.set.relative_to(ROOT)), set_sha256=set_sha, perm=args.perm,
                 replicates=args.replicates, recovery=not args.no_recovery, ablations=args.ablations,
-                scenarios=len(pairs), render_version=RENDER_VERSION, prompt_version=args.prompt_version,
+                scenarios=len(pairs), render_version=RENDER_VERSION, prompt_version=args.prompt_version, grammar=args.grammar,
                 modes=list(args.modes),
                 environment={"python": platform.python_version(), "platform": platform.platform()})
     for name in args.models:
@@ -107,7 +108,8 @@ def main():
                 if _file_sha256(path) != spec["sha256"]:
                     raise SystemExit(f"sha256 mismatch: {path}")
                 backend = LlamaCppBackend(path, n_threads=args.threads, seed=0)
-            proposer = LLMProposer(backend, cache=cache, offline=args.offline, prompt_version=args.prompt_version)
+            proposer = LLMProposer(backend, cache=cache, offline=args.offline, prompt_version=args.prompt_version,
+                                    grammar=args.grammar)
             model_id = proposer.name
         records, h = [], hashlib.sha256()
         calls = model_calls = 0
