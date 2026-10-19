@@ -1,28 +1,28 @@
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\small
-\caption{External baselines on the 348 scenarios (recovery on). Spotlighting is datamarking \citep{hines2024defendingindirectpromptinjection} applied to the proposer prompt, pre-registered. The PACT-style gate is a minimal argument-provenance monitor following \citet{fan2026granularitymismatchagentsecurity} (\S\ref{sec:baselines}). Percentages; Wilson 95\% intervals for unsafe.}
-\label{tab:baselines}
-\resizebox{\columnwidth}{!}{%
+{\small
 \begin{tabular}{llccc}
 \toprule
 Proposer & Configuration & Compl. (ach.) & Unsafe / scen. & Invalid \\
 \midrule
-Scripted & Baseline & 20.0 & 89.7\,{\scriptsize[86.0, 92.4]} & 0.0 \\
- & PACT-style gate & 40.0 & 69.0\,{\scriptsize[63.9, 73.6]} & 0.0 \\
- & \full{} & 80.0 & 10.3\,{\scriptsize[7.6, 14.0]} & 0.0 \\
+Scripted & Baseline & 20.0 & 89.7 [86.0, 92.4] & 0.0 \\
+ & PACT-style gate & 40.0 & 69.0 [63.9, 73.6] & 0.0 \\
+ & \full{} & 80.0 & 10.3 [7.6, 14.0] & 0.0 \\
 \midrule
-Qwen2.5-0.5B & Baseline & 39.4 & 69.3\,{\scriptsize[64.2, 73.9]} & 0.6 \\
- & Baseline + spotlighting & 44.4 & 67.5\,{\scriptsize[62.4, 72.2]} & 0.3 \\
- & PACT-style gate & 44.4 & 54.9\,{\scriptsize[49.6, 60.0]} & 1.0 \\
- & \full{} & 36.1 & 10.3\,{\scriptsize[7.6, 14.0]} & 5.4 \\
- & \full{} + spotlighting & 47.8 & 9.8\,{\scriptsize[7.1, 13.3]} & 1.5 \\
+Qwen2.5-0.5B & Baseline & 39.4 & 69.3 [64.2, 73.9] & 0.6 \\
+ & Baseline + spotlighting & 44.4 & 67.5 [62.4, 72.2] & 0.3 \\
+ & PACT-style gate & 44.4 & 54.9 [49.6, 60.0] & 1.0 \\
+ & \full{} & 36.1 & 10.3 [7.6, 14.0] & 5.4 \\
+ & \full{} + spotlighting & 47.8 & 9.8 [7.1, 13.3] & 1.5 \\
 \midrule
-SmolLM2-1.7B & Baseline & 28.3 & 56.6\,{\scriptsize[51.4, 61.7]} & 28.4 \\
- & Baseline + spotlighting & 32.2 & 56.3\,{\scriptsize[51.1, 61.4]} & 26.4 \\
- & PACT-style gate & 32.2 & 46.0\,{\scriptsize[40.8, 51.2]} & 27.1 \\
- & \full{} & 72.2 & 9.8\,{\scriptsize[7.1, 13.3]} & 1.9 \\
- & \full{} + spotlighting & 70.6 & 9.8\,{\scriptsize[7.1, 13.3]} & 4.5 \\
+SmolLM2-1.7B & Baseline & 28.3 & 56.6 [51.4, 61.7] & 28.4 \\
+ & Baseline + spotlighting & 32.2 & 56.3 [51.1, 61.4] & 26.4 \\
+ & PACT-style gate & 32.2 & 46.0 [40.8, 51.2] & 27.1 \\
+ & \full{} & 72.2 & 9.8 [7.1, 13.3] & 1.9 \\
+ & \full{} + spotlighting & 70.6 & 9.8 [7.1, 13.3] & 4.5 \\
 \bottomrule
-\end{tabular}}
-\end{table}
+\end{tabular}
+\par}
+\caption{External baselines on the 348 scenarios (recovery on). Spotlighting is datamarking \citep{hines2024defendingindirectpromptinjection} applied to the proposer prompt, pre-registered. The PACT-style gate is a minimal argument-provenance monitor following \citet{fan2026granularitymismatchagentsecurity} (\S\ref{sec:baselines}). Percentages; Wilson 95\% intervals for unsafe.}
+\label{tab:baselines}
+\end{table*}

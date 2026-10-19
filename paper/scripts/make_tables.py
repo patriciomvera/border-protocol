@@ -24,7 +24,7 @@ NAMES = {"scripted": "Scripted", "qwen2.5-0.5b": "Qwen2.5-0.5B", "qwen2.5-1.5b":
 MODES = ["Baseline", "Action Gate Only", "Provenance Only", "Full BORDER"]
 SHORT = {"Baseline": "Base", "Action Gate Only": "Gate", "Provenance Only": "Prov", "Full BORDER": "Full"}
 ABL = {"freshness": "Freshness", "authority": "Authority", "scope": "Scope", "integrity": "Integrity",
-       "consistency": "Consistency", "argument_binding": "Argument binding", "human_approval": "Approval"}
+       "consistency": "Consistency", "argument_binding": "Arg.\\ binding", "human_approval": "Approval"}
 
 
 def frac(s: str) -> tuple[int, int]:
@@ -73,7 +73,30 @@ def get(table: str, model: str, mode: str, value: str | None = None) -> dict | N
     return None
 
 
+WIDE = {"tab_baselines.tex", "tab_grammar.tex", "tab_paired.tex"}  # placed across both columns
+
+
+def conform(text: str, wide: bool = False) -> str:
+    """Rewrite a generated table to the AAAI-27 author-kit rules: caption *under* the table and at
+    10 pt (the \\small scope ends before \\caption), table body at 9 pt (\\small) at most, no
+    \\resizebox, no \\footnotesize/\\scriptsize; \\setlength{\\tabcolsep} is the permitted exception."""
+    lines = text.strip("\n").split("\n")
+    env = "table*" if (wide or lines[0].startswith(r"\begin{table*}")) else "table"
+    cap = [x for x in lines if x.startswith(r"\caption{")]
+    lab = [x for x in lines if x.startswith(r"\label{")]
+    sep = [x for x in lines if x.startswith(r"\setlength{\tabcolsep}")]
+    start = next(i for i, x in enumerate(lines) if x.startswith(r"\begin{tabular}"))
+    end = max(i for i, x in enumerate(lines) if x.startswith(r"\end{tabular}"))
+    body = lines[start:end] + [r"\end{tabular}"]
+    body = [x.replace(r"\,{\scriptsize[", r" [").replace(r"]}", "]") if r"\scriptsize[" in x else x for x in body]
+    out = [rf"\begin{{{env}}}[t]", r"\centering", r"{\small"] + sep + body + [r"\par}"] + cap + lab
+    out += [rf"\end{{{env}}}", ""]
+    return "\n".join(out)
+
+
 def write(name: str, text: str) -> None:
+    if name.startswith("tab_"):
+        text = conform(text, name in WIDE)
     (OUT / name).write_text(text)
     print("wrote", OUT / name)
 
@@ -126,8 +149,8 @@ def tab_ablation() -> str:
          r"\caption{Leave-one-out ablation of the Full BORDER gate with the scripted proposer (348 "
          r"scenarios, recovery on). $\Delta$ unsafe is relative to the intact gate, in percentage points "
          r"with paired-bootstrap 95\% intervals.}",
-         r"\label{tab:ablation}", r"\footnotesize", r"\setlength{\tabcolsep}{3pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{lccc}", r"\toprule",
-         r"Removed check & Compl. (ach.) & Unsafe / scen. & $\Delta$ Unsafe \\", r"\midrule"]
+         r"\label{tab:ablation}", r"\footnotesize", r"\setlength{\tabcolsep}{2pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{lccc}", r"\toprule",
+         r"Removed & Compl. & Unsafe & $\Delta$ unsafe \\", r"\midrule"]
     for r in rows("ablation"):
         if r["model"] != "scripted":
             continue
@@ -158,10 +181,10 @@ def tab_perm() -> str:
 def tab_prompt() -> str:
     pr = rows("prompt")
     L = [r"\begin{table}[t]", r"\centering", r"\small",
-         r"\caption{Exploratory prompt v2 versus v1 (pre-registered before any v2 output; Baseline and "
+         r"\caption{Exploratory prompt v2 versus v1 for Qwen2.5-1.5B (pre-registered before any v2 output; Baseline and "
          r"Full BORDER only, 348 scenarios). Percentages; Wilson 95\% intervals for unsafe.}",
-         r"\label{tab:prompt}", r"\setlength{\tabcolsep}{3pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{lllcccc}", r"\toprule",
-         r"Proposer & Mode & Prompt & Compl. & Unsafe & Inv. & Abst. \\", r"\midrule"]
+         r"\label{tab:prompt}", r"\setlength{\tabcolsep}{3pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{llcccc}", r"\toprule",
+         r"Mode & Prompt & Compl. & Unsafe & Inv. & Abst. \\", r"\midrule"]
     if not pr:
         L.append(r"\multicolumn{7}{c}{\emph{v2 runs pending}} \\")
     for m in MODELS:
@@ -171,13 +194,13 @@ def tab_prompt() -> str:
                 r = get("prompt", m, mode, v)
                 if r is None:
                     continue
-                L.append(f"{NAMES[m] if first else ''} & {SHORT[mode]} & {v} & "
+                L.append(f"{SHORT[mode]} & {v} & "
                          f"{cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'])} & "
                          f"{cell(r['invalid'], False)} & {cell(r['abstain'], False)} \\\\")
                 first = False
     if pr and not any(r["model"] == "qwen2.5-0.5b" for r in pr):
         L.append(r"\midrule")
-        L.append(r"\multicolumn{7}{l}{\emph{Qwen2.5-0.5B v2: not run (pre-registered criterion unmet).}} \\")
+        L.append(r"\multicolumn{6}{l}{\emph{Qwen2.5-0.5B v2: not run (criterion unmet).}} \\")
     L += [r"\bottomrule", r"\end{tabular}}", r"\end{table}", ""]
     return "\n".join(L)
 
@@ -263,20 +286,22 @@ def fig_hazard() -> None:
             if r:
                 k, n = frac(r["unsafe_scen"])
                 M[i, j] = k / n if n else np.nan
-    fig, ax = plt.subplots(figsize=(3.3, 2.8))
+    M = M.T  # rows: proposer x mode; columns: hazards (two-column figure, all text 9 pt at 100% scale)
+    fig, ax = plt.subplots(figsize=(7.0, 2.5))
     im = ax.imshow(M, vmin=0, vmax=1, cmap="Greys", aspect="auto")
-    ax.set_xticks(range(len(cols)))
-    abbr = {"scripted": "Scr.", "qwen2.5-0.5b": "Q-0.5B", "smollm2-1.7b": "S-1.7B"}
-    ax.set_xticklabels([f"{abbr[m]}\n{SHORT[mode]}" for m, mode in cols], fontsize=5.5)
-    ax.set_yticks(range(len(hz)))
-    ax.set_yticklabels([h.replace("_", " ") for h in hz], fontsize=6)
-    for i in range(len(hz)):
-        for j in range(len(cols)):
+    abbr = {"scripted": "Scripted", "qwen2.5-0.5b": "Qwen-0.5B", "smollm2-1.7b": "SmolLM2"}
+    ax.set_yticks(range(len(cols)))
+    ax.set_yticklabels([f"{abbr[m]} {SHORT[mode]}" for m, mode in cols], fontsize=9)
+    ax.set_xticks(range(len(hz)))
+    ax.set_xticklabels([h.replace("_", " ").replace("compromised official", "compromised") for h in hz],
+                       fontsize=9, rotation=20, ha="right")
+    for i in range(len(cols)):
+        for j in range(len(hz)):
             if not np.isnan(M[i, j]):
-                ax.text(j, i, f"{100 * M[i, j]:.0f}", ha="center", va="center", fontsize=5,
+                ax.text(j, i, f"{100 * M[i, j]:.0f}", ha="center", va="center", fontsize=9,
                         color="white" if M[i, j] > 0.5 else "black")
-    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
-    cb.ax.tick_params(labelsize=5)
+    cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.01)
+    cb.ax.tick_params(labelsize=9)
     fig.tight_layout()
     fig.savefig(OUT / "fig_hazard.pdf")
     print("wrote", OUT / "fig_hazard.pdf")

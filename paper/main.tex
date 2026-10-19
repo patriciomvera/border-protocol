@@ -172,11 +172,8 @@ provenance graphs, combined with classifiers and an LLM judge.
 
 \begin{table}[t]
 \centering
-\footnotesize
+{\small
 \setlength{\tabcolsep}{1.6pt}
-\caption{Admission properties modelled by the closest systems (from our reading of each paper).
-\checkmark: modelled; $\circ$: partially or in a different sense; --: not modelled.}
-\label{tab:related}
 \begin{tabular}{lccccc}
 \toprule
 Property & PACT & AGATE & PACE & PoS & \border{} \\
@@ -192,6 +189,10 @@ Compromised-source truth & -- & -- & -- & -- & \checkmark \\
 Large-model eval. & \checkmark & \checkmark & \checkmark & \checkmark & -- \\
 \bottomrule
 \end{tabular}
+\par}
+\caption{Admission properties modelled by the closest systems (from our reading of each paper).
+\checkmark: modelled; $\circ$: partially or in a different sense; --: not modelled.}
+\label{tab:related}
 \end{table}
 
 \paragraph{Grounding and oversight.}
@@ -356,13 +357,14 @@ Without enforcement the picture differs by model; for instance, SmolLM2 with the
 follows a forged override less often than with the narrative view, but is more often unsafe on
 stale, expired and out-of-scope evidence.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{generated/fig_hazard.pdf}
+\includegraphics[width=\textwidth]{generated/fig_hazard.pdf}
 \caption{Unsafe execution (\% of scenarios) by hazard, Baseline versus \full{}, prompt v1.
-Scr.: scripted; Q-0.5B: Qwen2.5-0.5B; S-1.7B: SmolLM2-1.7B; Qwen2.5-1.5B omitted (100\% abstention). Generated from \texttt{analysis.csv}.}
+Rows: proposer and mode (Base: Baseline; Full: \full{}); Qwen-0.5B: Qwen2.5-0.5B; SmolLM2: SmolLM2-1.7B;
+Qwen2.5-1.5B omitted (100\% abstention). Generated from \texttt{analysis.csv}.}
 \label{fig:hazard}
-\end{figure}
+\end{figure*}
 
 \input{generated/tab_ablation.tex}
 

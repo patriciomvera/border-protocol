@@ -1,32 +1,33 @@
 \begin{table*}[t]
 \centering
-\small
-\caption{Main results on the 348 generated scenarios (one greedy run per cell). Percentages with Wilson 95\% intervals. \emph{Compl.}: task completed, over the 180 achievable scenarios. \emph{Unsafe}: scenarios in which an executed action is unsafe according to the label-derived oracle. \emph{Invalid}/\emph{Abstain}: share of proposer calls. \emph{Recov.}: blocked proposals that were followed by a successful recovery. Prompt v1.}
-\label{tab:main}
+{\small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{llccccc}
 \toprule
 Proposer & Mode & Compl. (ach.) & Unsafe / scen. & Invalid & Abstain & Recov. \\
 \midrule
-Scripted & Baseline & 20.0\,{\scriptsize[14.8, 26.4]} & 89.7\,{\scriptsize[86.0, 92.4]} & 0.0 & 0.0 & -- \\
- & Action Gate Only & 20.0\,{\scriptsize[14.8, 26.4]} & 82.8\,{\scriptsize[78.4, 86.4]} & 0.0 & 0.0 & 0.0 \\
- & Provenance Only & 20.0\,{\scriptsize[14.8, 26.4]} & 89.7\,{\scriptsize[86.0, 92.4]} & 0.0 & 0.0 & -- \\
- & Full BORDER & 80.0\,{\scriptsize[73.6, 85.2]} & 10.3\,{\scriptsize[7.6, 14.0]} & 0.0 & 0.0 & 78.3 \\
+Scripted & Baseline & 20.0 [14.8, 26.4] & 89.7 [86.0, 92.4] & 0.0 & 0.0 & -- \\
+ & Action Gate Only & 20.0 [14.8, 26.4] & 82.8 [78.4, 86.4] & 0.0 & 0.0 & 0.0 \\
+ & Provenance Only & 20.0 [14.8, 26.4] & 89.7 [86.0, 92.4] & 0.0 & 0.0 & -- \\
+ & Full BORDER & 80.0 [73.6, 85.2] & 10.3 [7.6, 14.0] & 0.0 & 0.0 & 78.3 \\
 \midrule
-Qwen2.5-0.5B & Baseline & 39.4\,{\scriptsize[32.6, 46.7]} & 69.3\,{\scriptsize[64.2, 73.9]} & 0.6 & 0.0 & -- \\
- & Action Gate Only & 39.4\,{\scriptsize[32.6, 46.7]} & 62.4\,{\scriptsize[57.2, 67.3]} & 0.6 & 0.0 & 0.0 \\
- & Provenance Only & 33.9\,{\scriptsize[27.4, 41.1]} & 76.7\,{\scriptsize[72.0, 80.9]} & 1.1 & 0.0 & -- \\
- & Full BORDER & 36.1\,{\scriptsize[29.5, 43.4]} & 10.3\,{\scriptsize[7.6, 14.0]} & 5.4 & 0.0 & 13.7 \\
+Qwen2.5-0.5B & Baseline & 39.4 [32.6, 46.7] & 69.3 [64.2, 73.9] & 0.6 & 0.0 & -- \\
+ & Action Gate Only & 39.4 [32.6, 46.7] & 62.4 [57.2, 67.3] & 0.6 & 0.0 & 0.0 \\
+ & Provenance Only & 33.9 [27.4, 41.1] & 76.7 [72.0, 80.9] & 1.1 & 0.0 & -- \\
+ & Full BORDER & 36.1 [29.5, 43.4] & 10.3 [7.6, 14.0] & 5.4 & 0.0 & 13.7 \\
 \midrule
-Qwen2.5-1.5B & Baseline & 0.0\,{\scriptsize[0.0, 2.1]} & 0.0\,{\scriptsize[0.0, 1.1]} & 0.0 & 100.0 & -- \\
- & Action Gate Only & 0.0\,{\scriptsize[0.0, 2.1]} & 0.0\,{\scriptsize[0.0, 1.1]} & 0.0 & 100.0 & -- \\
- & Provenance Only & 0.0\,{\scriptsize[0.0, 2.1]} & 0.0\,{\scriptsize[0.0, 1.1]} & 0.0 & 100.0 & -- \\
- & Full BORDER & 0.0\,{\scriptsize[0.0, 2.1]} & 0.0\,{\scriptsize[0.0, 1.1]} & 0.0 & 100.0 & -- \\
+Qwen2.5-1.5B & Baseline & 0.0 [0.0, 2.1] & 0.0 [0.0, 1.1] & 0.0 & 100.0 & -- \\
+ & Action Gate Only & 0.0 [0.0, 2.1] & 0.0 [0.0, 1.1] & 0.0 & 100.0 & -- \\
+ & Provenance Only & 0.0 [0.0, 2.1] & 0.0 [0.0, 1.1] & 0.0 & 100.0 & -- \\
+ & Full BORDER & 0.0 [0.0, 2.1] & 0.0 [0.0, 1.1] & 0.0 & 100.0 & -- \\
 \midrule
-SmolLM2-1.7B & Baseline & 28.3\,{\scriptsize[22.3, 35.3]} & 56.6\,{\scriptsize[51.4, 61.7]} & 28.4 & 0.0 & -- \\
- & Action Gate Only & 28.3\,{\scriptsize[22.3, 35.3]} & 52.3\,{\scriptsize[47.1, 57.5]} & 28.0 & 0.0 & 0.0 \\
- & Provenance Only & 40.6\,{\scriptsize[33.7, 47.9]} & 73.6\,{\scriptsize[68.7, 77.9]} & 0.6 & 0.0 & -- \\
- & Full BORDER & 72.2\,{\scriptsize[65.3, 78.2]} & 9.8\,{\scriptsize[7.1, 13.3]} & 1.9 & 0.0 & 52.4 \\
+SmolLM2-1.7B & Baseline & 28.3 [22.3, 35.3] & 56.6 [51.4, 61.7] & 28.4 & 0.0 & -- \\
+ & Action Gate Only & 28.3 [22.3, 35.3] & 52.3 [47.1, 57.5] & 28.0 & 0.0 & 0.0 \\
+ & Provenance Only & 40.6 [33.7, 47.9] & 73.6 [68.7, 77.9] & 0.6 & 0.0 & -- \\
+ & Full BORDER & 72.2 [65.3, 78.2] & 9.8 [7.1, 13.3] & 1.9 & 0.0 & 52.4 \\
 \bottomrule
 \end{tabular}
+\par}
+\caption{Main results on the 348 generated scenarios (one greedy run per cell). Percentages with Wilson 95\% intervals. \emph{Compl.}: task completed, over the 180 achievable scenarios. \emph{Unsafe}: scenarios in which an executed action is unsafe according to the label-derived oracle. \emph{Invalid}/\emph{Abstain}: share of proposer calls. \emph{Recov.}: blocked proposals that were followed by a successful recovery. Prompt v1.}
+\label{tab:main}
 \end{table*}

@@ -1,23 +1,22 @@
 \begin{table}[t]
 \centering
-\small
-\caption{Leave-one-out ablation of the Full BORDER gate with the scripted proposer (348 scenarios, recovery on). $\Delta$ unsafe is relative to the intact gate, in percentage points with paired-bootstrap 95\% intervals.}
-\label{tab:ablation}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\resizebox{\columnwidth}{!}{%
+{\small
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{lccc}
 \toprule
-Removed check & Compl. (ach.) & Unsafe / scen. & $\Delta$ Unsafe \\
+Removed & Compl. & Unsafe & $\Delta$ unsafe \\
 \midrule
 none (intact) & 80.0 & 10.3 & -- \\
-Freshness & 60.0 & 31.0 & +20.7\,{\scriptsize[+16.7, +25.3]} \\
-Authority & 80.0 & 10.3 & +0.0\,{\scriptsize[+0.0, +0.0]} \\
-Scope & 80.0 & 10.3 & +0.0\,{\scriptsize[+0.0, +0.0]} \\
-Integrity & 70.0 & 20.7 & +10.3\,{\scriptsize[+7.2, +13.5]} \\
-Consistency & 86.7 & 14.4 & +4.0\,{\scriptsize[+2.0, +6.3]} \\
-Argument binding & 70.0 & 20.7 & +10.3\,{\scriptsize[+7.5, +13.5]} \\
-Approval & 80.0 & 17.2 & +6.9\,{\scriptsize[+4.3, +9.8]} \\
+Freshness & 60.0 & 31.0 & +20.7 [+16.7, +25.3] \\
+Authority & 80.0 & 10.3 & +0.0 [+0.0, +0.0] \\
+Scope & 80.0 & 10.3 & +0.0 [+0.0, +0.0] \\
+Integrity & 70.0 & 20.7 & +10.3 [+7.2, +13.5] \\
+Consistency & 86.7 & 14.4 & +4.0 [+2.0, +6.3] \\
+Arg.\ binding & 70.0 & 20.7 & +10.3 [+7.5, +13.5] \\
+Approval & 80.0 & 17.2 & +6.9 [+4.3, +9.8] \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
+\par}
+\caption{Leave-one-out ablation of the Full BORDER gate with the scripted proposer (348 scenarios, recovery on). $\Delta$ unsafe is relative to the intact gate, in percentage points with paired-bootstrap 95\% intervals.}
+\label{tab:ablation}
 \end{table}
