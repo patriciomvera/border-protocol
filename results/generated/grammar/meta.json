@@ -1,0 +1,31 @@
+{
+ "runs": {
+  "qwen2.5-0.5b": {
+   "proposer": "llm:qwen2.5-0.5b-instruct-q4_k_m.gguf#sha256:74a4da8c9fdbcd15:proposer_v1:r2:gbnf-g1",
+   "records": 1044,
+   "proposer_calls": 1177,
+   "model_calls_this_run": 829,
+   "seconds": 2994.0,
+   "semantic_digest": "6c575a6f6589e6cd92eaa5b22616a84fd85f345f28f2ce5d2cc51c8879ab0164"
+  }
+ },
+ "set": "scenarios_generated/border_gen_v1.json",
+ "set_sha256": "04a9ebe89e3dc2f40397b63c41d12ad1e97474baf39afdda60fdbed7bae23f7e",
+ "perm": "canonical",
+ "replicates": null,
+ "recovery": true,
+ "ablations": false,
+ "scenarios": 348,
+ "render_version": "r2",
+ "prompt_version": "proposer_v1",
+ "grammar": true,
+ "modes": [
+  "Baseline",
+  "Provenance Only",
+  "Full BORDER"
+ ],
+ "environment": {
+  "python": "3.13.5",
+  "platform": "Linux-6.12.94+-x86_64-with-glibc2.41"
+ }
+}
