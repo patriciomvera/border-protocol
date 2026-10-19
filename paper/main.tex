@@ -387,7 +387,10 @@ removing scope does the reverse (\qSAblScopeScopeOnly{} and \qSAblScopeAuthOnly{
 are separable, not that either is effective in deployment. The PACT-style rule lets every scenario of the
 cell through (\qSPactAuthOnly{} and \qSPactScopeOnly{} unsafe), since both sources are structured tool
 outputs: claim-relative authority is not visible to source-type trust.
-% Q3-QWEN
+With Qwen2.5-0.5B (initial decisions, no recovery) the pattern is the same with real proposals:
+removing authority makes \qQAblAuthAuthOnly{} authority-only and \qQAblAuthScopeOnly{} scope-only scenarios
+unsafe, removing scope \qQAblScopeScopeOnly{} and \qQAblScopeAuthOnly{}; with recovery the PACT-style rule
+matches Baseline (\qQPactAuthOnly{} and \qQPactScopeOnly{} versus \qQBaseAuthOnly{} and \qQBaseScopeOnly{}).
 
 
 \input{generated/tab_perm.tex}
@@ -471,7 +474,7 @@ prompt-dependent refusal, not as a finding about the gate.
 \paragraph{What the benchmark shows.}
 In a controlled grid, enforcement at the action boundary, and specifically a production-time
 freshness check, dominates the effect; making provenance visible to a small model is not a
-substitute and can be harmful. Utility under enforcement depends on the proposer's ability to
+substitute, and for one of the two models it is harmful even under constrained output. Utility under enforcement depends on the proposer's ability to
 recover, which varies sharply between models of similar size.
 
 \paragraph{Curating claim-relative authority.}

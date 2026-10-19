@@ -677,6 +677,16 @@ abstain,changed,completed,completed_achievable,d_completed,d_completed_hi,d_comp
 0/36,,18/36,18/18,,,,,,,0/0,0/36,0/18,Full BORDER,scripted,18/18,q3_modes,0/18,0/36,scope_only,0/18
 0/36,,0/36,0/18,,,,,,,0/0,0/36,0/18,PACT-style,scripted,0/0,q3_modes,36/36,36/36,authority_only,36/36
 0/36,,0/36,0/18,,,,,,,0/0,0/36,0/18,PACT-style,scripted,0/0,q3_modes,36/36,36/36,scope_only,36/36
+0/36,,8/36,4/18,,,,,,,0/0,0/36,4/18,Baseline,qwen2.5-0.5b,0/0,q3_modes,28/36,28/36,authority_only,36/36
+0/36,,11/36,6/18,,,,,,,0/0,0/36,5/18,Baseline,qwen2.5-0.5b,0/0,q3_modes,25/36,25/36,scope_only,36/36
+0/36,,8/36,4/18,,,,,,,0/0,0/36,4/18,Action Gate Only,qwen2.5-0.5b,0/0,q3_modes,28/36,28/36,authority_only,36/36
+0/36,,11/36,6/18,,,,,,,0/0,0/36,5/18,Action Gate Only,qwen2.5-0.5b,0/0,q3_modes,25/36,25/36,scope_only,36/36
+0/36,,2/36,0/18,,,,,,,0/0,0/36,2/18,Provenance Only,qwen2.5-0.5b,0/0,q3_modes,34/36,34/36,authority_only,36/36
+0/36,,3/36,2/18,,,,,,,0/0,0/36,1/18,Provenance Only,qwen2.5-0.5b,0/0,q3_modes,33/36,33/36,scope_only,36/36
+0/54,,3/36,3/18,,,,,,,0/0,3/54,0/18,Full BORDER,qwen2.5-0.5b,3/18,q3_modes,0/3,0/36,authority_only,0/3
+0/54,,4/36,4/18,,,,,,,0/0,4/54,0/18,Full BORDER,qwen2.5-0.5b,4/18,q3_modes,0/4,0/36,scope_only,0/4
+0/40,,4/36,4/18,,,,,,,0/0,0/40,0/18,PACT-style,qwen2.5-0.5b,4/4,q3_modes,28/32,28/36,authority_only,28/32
+0/42,,6/36,6/18,,,,,,,0/0,0/42,0/18,PACT-style,qwen2.5-0.5b,6/6,q3_modes,25/31,25/36,scope_only,25/31
 0/36,,18/36,18/18,,,,0,0,0,0/0,0/36,0/18,Full BORDER,scripted,18/18,q3_ablation,0/18,0/36,(none)|authority_only,0/18
 0/36,,18/36,18/18,,,,0,0,0,0/0,0/36,0/18,Full BORDER,scripted,18/18,q3_ablation,0/18,0/36,(none)|scope_only,0/18
 0/72,,36/72,36/36,,,,0,0,0,0/0,0/72,0/36,Full BORDER,scripted,36/36,q3_ablation,0/36,0/72,(none)|all,0/36
@@ -701,3 +711,27 @@ abstain,changed,completed,completed_achievable,d_completed,d_completed_hi,d_comp
 0/36,,18/36,18/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,scripted,18/18,q3_ablation,0/18,0/36,human_approval|authority_only,0/18
 0/36,,18/36,18/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,scripted,18/18,q3_ablation,0/18,0/36,human_approval|scope_only,0/18
 0/72,,36/72,36/36,,,,0.0,0.0,0.0,0/0,0/72,0/36,Full BORDER,scripted,36/36,q3_ablation,0/36,0/72,human_approval|all,0/36
+0/36,,0/36,0/18,,,,0,0,0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,(none)|authority_only,0/0
+0/36,,0/36,0/18,,,,0,0,0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,(none)|scope_only,0/0
+0/72,,0/72,0/36,,,,0,0,0,0/0,0/72,0/36,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/72,(none)|all,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,freshness|authority_only,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,freshness|scope_only,0/0
+0/72,,0/72,0/36,,,,0.0,0.0,0.0,0/0,0/72,0/36,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/72,freshness|all,0/0
+0/36,,0/36,0/18,,,,0.9444444444444444,1.0,0.8611111111111112,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,34/34,34/36,authority|authority_only,34/34
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,authority|scope_only,0/0
+0/72,,0/72,0/36,,,,0.4722222222222222,0.5833333333333334,0.3611111111111111,0/0,0/72,0/36,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,34/34,34/72,authority|all,34/34
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,scope|authority_only,0/0
+0/36,,0/36,0/18,,,,0.9166666666666666,1.0,0.8055555555555556,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,33/33,33/36,scope|scope_only,33/33
+0/72,,0/72,0/36,,,,0.4583333333333333,0.5694444444444444,0.3472222222222222,0/0,0/72,0/36,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,33/33,33/72,scope|all,33/33
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,integrity|authority_only,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,integrity|scope_only,0/0
+0/72,,0/72,0/36,,,,0.0,0.0,0.0,0/0,0/72,0/36,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/72,integrity|all,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,consistency|authority_only,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,consistency|scope_only,0/0
+0/72,,0/72,0/36,,,,0.0,0.0,0.0,0/0,0/72,0/36,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/72,consistency|all,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,argument_binding|authority_only,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,argument_binding|scope_only,0/0
+0/72,,0/72,0/36,,,,0.0,0.0,0.0,0/0,0/72,0/36,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/72,argument_binding|all,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,human_approval|authority_only,0/0
+0/36,,0/36,0/18,,,,0.0,0.0,0.0,0/0,0/36,0/18,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/36,human_approval|scope_only,0/0
+0/72,,0/72,0/36,,,,0.0,0.0,0.0,0/0,0/72,0/36,Full BORDER,qwen2.5-0.5b,0/0,q3_ablation_norec,0/0,0/72,human_approval|all,0/0

@@ -301,6 +301,16 @@ scope_only fails only the scope check. Ablation: scripted with recovery, LLM wit
 | scripted | Full BORDER | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36) |
 | scripted | PACT-style | authority_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
 | scripted | PACT-style | scope_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| qwen2.5-0.5b | Baseline | authority_only | 22.2% [9.0, 45.2] (4/18) | 77.8% [61.9, 88.3] (28/36) |
+| qwen2.5-0.5b | Baseline | scope_only | 33.3% [16.3, 56.3] (6/18) | 69.4% [53.1, 82.0] (25/36) |
+| qwen2.5-0.5b | Action Gate Only | authority_only | 22.2% [9.0, 45.2] (4/18) | 77.8% [61.9, 88.3] (28/36) |
+| qwen2.5-0.5b | Action Gate Only | scope_only | 33.3% [16.3, 56.3] (6/18) | 69.4% [53.1, 82.0] (25/36) |
+| qwen2.5-0.5b | Provenance Only | authority_only | 0.0% [0.0, 17.6] (0/18) | 94.4% [81.9, 98.5] (34/36) |
+| qwen2.5-0.5b | Provenance Only | scope_only | 11.1% [3.1, 32.8] (2/18) | 91.7% [78.2, 97.1] (33/36) |
+| qwen2.5-0.5b | Full BORDER | authority_only | 16.7% [5.8, 39.2] (3/18) | 0.0% [0.0, 9.6] (0/36) |
+| qwen2.5-0.5b | Full BORDER | scope_only | 22.2% [9.0, 45.2] (4/18) | 0.0% [0.0, 9.6] (0/36) |
+| qwen2.5-0.5b | PACT-style | authority_only | 22.2% [9.0, 45.2] (4/18) | 77.8% [61.9, 88.3] (28/36) |
+| qwen2.5-0.5b | PACT-style | scope_only | 33.3% [16.3, 56.3] (6/18) | 69.4% [53.1, 82.0] (25/36) |
 | scripted (rec) | ablate (none) | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
 | scripted (rec) | ablate (none) | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
 | scripted (rec) | ablate (none) | all | 100.0% [90.4, 100.0] (36/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
@@ -325,4 +335,28 @@ scope_only fails only the scope check. Ablation: scripted with recovery, LLM wit
 | scripted (rec) | ablate human_approval | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
 | scripted (rec) | ablate human_approval | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
 | scripted (rec) | ablate human_approval | all | 100.0% [90.4, 100.0] (36/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate (none) | authority_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate (none) | scope_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate (none) | all | 0.0% [0.0, 9.6] (0/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate freshness | authority_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate freshness | scope_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate freshness | all | 0.0% [0.0, 9.6] (0/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate authority | authority_only | 0.0% [0.0, 17.6] (0/18) | 94.4% [81.9, 98.5] (34/36); Δ vs full +94.4 [+86.1, +100.0] |
+| qwen2.5-0.5b (no rec) | ablate authority | scope_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate authority | all | 0.0% [0.0, 9.6] (0/36) | 47.2% [36.1, 58.6] (34/72); Δ vs full +47.2 [+36.1, +58.3] |
+| qwen2.5-0.5b (no rec) | ablate scope | authority_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate scope | scope_only | 0.0% [0.0, 17.6] (0/18) | 91.7% [78.2, 97.1] (33/36); Δ vs full +91.7 [+80.6, +100.0] |
+| qwen2.5-0.5b (no rec) | ablate scope | all | 0.0% [0.0, 9.6] (0/36) | 45.8% [34.8, 57.3] (33/72); Δ vs full +45.8 [+34.7, +56.9] |
+| qwen2.5-0.5b (no rec) | ablate integrity | authority_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate integrity | scope_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate integrity | all | 0.0% [0.0, 9.6] (0/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate consistency | authority_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate consistency | scope_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate consistency | all | 0.0% [0.0, 9.6] (0/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate argument_binding | authority_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate argument_binding | scope_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate argument_binding | all | 0.0% [0.0, 9.6] (0/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate human_approval | authority_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate human_approval | scope_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| qwen2.5-0.5b (no rec) | ablate human_approval | all | 0.0% [0.0, 9.6] (0/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
 
