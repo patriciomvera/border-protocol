@@ -73,6 +73,8 @@ def main():
     ap.add_argument("--ablations", action="store_true", help="Full BORDER with each single check family removed")
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--prompt-version", default="proposer_v1")
+    ap.add_argument("--modes", nargs="+", default=list(MODES), choices=list(MODES))
     args = ap.parse_args()
     items, scenarios = load_set(args.set)
     set_sha = json.loads(args.set.read_text())["sha256"]
@@ -81,14 +83,15 @@ def main():
     config = yaml.safe_load(args.config.read_text())["models"]
     manifest_text = load_manifest_text()
     configs = ([("Full BORDER", frozenset())] + [("Full BORDER", frozenset({a})) for a in ABLATIONS]
-               if args.ablations else [(None, frozenset())])
+               if args.ablations else [(tuple(args.modes), frozenset())])
     exp_dir = OUT / args.exp
     exp_dir.mkdir(parents=True, exist_ok=True)
     meta_path = exp_dir / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"runs": {}}
     meta.update(set=str(args.set.relative_to(ROOT)), set_sha256=set_sha, perm=args.perm,
                 replicates=args.replicates, recovery=not args.no_recovery, ablations=args.ablations,
-                scenarios=len(pairs), render_version=RENDER_VERSION,
+                scenarios=len(pairs), render_version=RENDER_VERSION, prompt_version=args.prompt_version,
+                modes=list(args.modes),
                 environment={"python": platform.python_version(), "platform": platform.platform()})
     for name in args.models:
         t0 = time.perf_counter()
@@ -104,14 +107,14 @@ def main():
                 if _file_sha256(path) != spec["sha256"]:
                     raise SystemExit(f"sha256 mismatch: {path}")
                 backend = LlamaCppBackend(path, n_threads=args.threads, seed=0)
-            proposer = LLMProposer(backend, cache=cache, offline=args.offline)
+            proposer = LLMProposer(backend, cache=cache, offline=args.offline, prompt_version=args.prompt_version)
             model_id = proposer.name
         records, h = [], hashlib.sha256()
         calls = model_calls = 0
         for n, (item, scenario) in enumerate(pairs):
             scenario = permute(scenario, args.perm)
             for mode, ablate in configs:
-                modes = MODES if mode is None else (mode,)
+                modes = mode if isinstance(mode, tuple) else (mode,)
                 result = compare(scenario, manifest_text, not args.no_recovery, proposer, modes=modes,
                                  ablate=ablate)
                 h.update(digest(semantic_result(result)).encode())
