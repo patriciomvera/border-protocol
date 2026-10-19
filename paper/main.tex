@@ -372,7 +372,15 @@ inadmissible values. The PACT-style gate lowers unsafe execution relative to Bas
 ($\Delta$ \dQFullSpotFullU{} pp) and raises achievable completion by \dQFullSpotFullC{} pp, together with
 fewer invalid proposals (\nQFullSpotInvalid\% versus \nQFullInvalid\% of calls) and more successful
 recoveries after a block.
-% SMOL-BASELINE
+SmolLM2-1.7B shows the same pattern. Datamarking leaves unsafe execution unchanged
+($\Delta$ \dMSpotBaseU{} pp; achievable completion $\Delta$ \dMSpotBaseC{} pp) while cutting unsafe
+malicious-override scenarios from \hMBaseMaliciousoverride{} to \hMSpotMaliciousoverride{}; stale and
+out-of-scope values remain (\hMSpotStale{}, \hMSpotScopeviolation{}). The PACT-style gate lowers
+unsafe execution by \dMPactBaseU{} pp, entirely through wrong-authority and malicious-override
+scenarios (\hMPactWrongauthority{} and \hMPactMaliciousoverride{} unsafe), and \full{} remains below it
+($\Delta$ \dMFullPactU{} pp). For this model, adding spotlighting to \full{} changes neither unsafe
+execution ($\Delta$ \dMFullSpotFullU{} pp) nor achievable completion ($\Delta$ \dMFullSpotFullC{} pp),
+so the completion gain seen with Qwen2.5-0.5B does not replicate.
 
 \subsection{Exploratory prompt v2}
 \label{sec:v2}

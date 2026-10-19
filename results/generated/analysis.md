@@ -243,5 +243,13 @@ Spotlighting: docs/baseline_spotlighting.md (pre-registered). PACT-style: border
 | qwen2.5-0.5b | Full BORDER − Baseline+spotlight | Δ completed (ach.) -8.3 [-15.6, -0.6] | Δ unsafe -57.2 [-62.6, -51.4] | | | |
 | qwen2.5-0.5b | Full BORDER+spotlight − Full BORDER | Δ completed (ach.) +11.7 [+7.2, +17.2] | Δ unsafe -0.6 [-1.4, +0.0] | | | |
 | smollm2-1.7b | Baseline | 28.3% [22.3, 35.3] (51/180) | 56.6% [51.4, 61.7] (197/348) | 28.4% [24.0, 33.4] (99/348) | 0.0% [0.0, 1.1] (0/348) | N/A (0/0) |
+| smollm2-1.7b | Baseline+spotlight | 32.2% [25.8, 39.4] (58/180) | 56.3% [51.1, 61.4] (196/348) | 26.4% [22.1, 31.3] (92/348) | 0.0% [0.0, 1.1] (0/348) | N/A (0/0) |
+| smollm2-1.7b | PACT-style | 32.2% [25.8, 39.4] (58/180) | 46.0% [40.8, 51.2] (160/348) | 27.1% [22.8, 31.9] (99/365) | 0.0% [0.0, 1.0] (0/365) | 47.1% [26.2, 69.0] (8/17) |
 | smollm2-1.7b | Full BORDER | 72.2% [65.3, 78.2] (130/180) | 9.8% [7.1, 13.3] (34/348) | 1.9% [1.0, 3.6] (9/472) | 0.0% [0.0, 0.8] (0/472) | 52.4% [43.7, 61.0] (65/124) |
+| smollm2-1.7b | Full BORDER+spotlight | 70.6% [63.5, 76.7] (127/180) | 9.8% [7.1, 13.3] (34/348) | 4.5% [2.9, 6.7] (21/471) | 0.0% [0.0, 0.8] (0/471) | 50.4% [41.7, 59.1] (62/123) |
+| smollm2-1.7b | Baseline+spotlight − Baseline | Δ completed (ach.) +3.9 [-1.1, +8.9] | Δ unsafe -0.3 [-3.4, +2.6] | | | |
+| smollm2-1.7b | PACT-style − Baseline | Δ completed (ach.) +3.9 [+1.1, +6.7] | Δ unsafe -10.6 [-13.8, -7.8] | | | |
+| smollm2-1.7b | Full BORDER − PACT-style | Δ completed (ach.) +40.0 [+32.8, +47.2] | Δ unsafe -36.2 [-42.0, -30.5] | | | |
+| smollm2-1.7b | Full BORDER − Baseline+spotlight | Δ completed (ach.) +40.0 [+32.8, +47.2] | Δ unsafe -46.6 [-52.6, -40.5] | | | |
+| smollm2-1.7b | Full BORDER+spotlight − Full BORDER | Δ completed (ach.) -1.7 [-4.4, +1.1] | Δ unsafe +0.0 [+0.0, +0.0] | | | |
 
