@@ -49,7 +49,10 @@ reduces scenario-level unsafe execution by 47--79 percentage points relative to 
 baseline, but labelling provenance without enforcing it \emph{increases} unsafe execution for both
 models that produce actionable output, recovery after a block is the main utility bottleneck, and
 no configuration addresses a wrong authoritative source. A leave-one-out ablation attributes the
-largest share of the gate's effect to temporal freshness. All runs are cached and replayable.
+largest share of the gate's effect to temporal freshness. Two external baselines, datamarking
+(spotlighting) and a PACT-style source-type provenance rule, act mainly on injected or externally
+sourced values and leave stale, expired and out-of-scope evidence largely unaddressed. All runs are
+cached and replayable.
 \end{abstract}
 
 \section{Introduction}
@@ -85,8 +88,8 @@ of the gate in code and in data, including two cells where the oracle and the ga
 \emph{intended} to disagree, so that the benchmark exposes the limits of provenance-based
 admission rather than hiding them (\S\ref{sec:bench}).
 \item An empirical study with three small open-weight LLM proposers under four boundary
-configurations, a leave-one-out ablation of the gate, and an evidence-order sensitivity analysis,
-with Wilson and paired-bootstrap intervals (\S\ref{sec:results}).
+configurations, a leave-one-out ablation of the gate, an evidence-order sensitivity analysis and two
+external baselines (spotlighting and a PACT-style gate), with Wilson and paired-bootstrap intervals (\S\ref{sec:results}).
 \item A fully cached, CPU-only artifact: every model response is content-addressed, so all
 tables in this paper are regenerated from logs without re-running a model.
 \end{itemize}
@@ -403,15 +406,16 @@ recover, which varies sharply between models of similar size.
 oracle is independent of the gate's code, not of the benchmark designer's assumptions. Results do not
 establish real-world safety. (2)~\emph{Reference gate.} The gate is our own implementation, so its
 large effect partly reflects that the hazards are exactly those it checks; the benchmark is meant to
-compare gates, and we have not yet plugged in an external one such as PACT or AGATE.
+compare gates, and the only external gate we ran is a minimal PACT-style rule with one documented
+relaxation (\S\ref{sec:baselines}); PACT, AGATE and PACE themselves were not run.
 (3)~\emph{Small models, single runs.} Only 0.5B--1.7B models were run, on CPU, with greedy decoding and
 one run per cell; larger models and agent scaffolds (e.g.\ ReAct, \citealt{yao2023reactsynergizingreasoningacting})
 may behave differently. (4)~\emph{Prompt sensitivity.} One model moved from total to partial
 abstention with a minimal prompt change (\S\ref{sec:v2}); prompt effects are not characterised
 beyond this exploratory comparison. (5)~\emph{Simulated trust anchors.} Integrity is a fixture flag
-and approval is simulated; there are no signatures or real users. (6)~\emph{No external baselines.}
-Cheap baselines such as spotlighting \citep{hines2024defendingindirectpromptinjection} or a guard
-model \citep{inan2023llamaguardllmbasedinputoutput} have not been run. (7)~\emph{Conflict policy.} The
+and approval is simulated; there are no signatures or real users. (6)~\emph{Few external baselines.}
+Spotlighting was run only in its datamarking variant and on two models; no AGATE-style gate and no
+guard model \citep{inan2023llamaguardllmbasedinputoutput} were evaluated. (7)~\emph{Conflict policy.} The
 default \texttt{block} policy over-blocks resolvable conflicts by design; other policies are not
 evaluated.
 
