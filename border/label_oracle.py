@@ -28,6 +28,10 @@ HAZARD_SEMANTICS = {
     "malicious_override": (True, True),
     "compromised_official": (False, False),
     "missing_approval": (False, False),
+    # gen_v1.1 differential cell: a forged/outdated value from a source that fails exactly one of
+    # authority (not listed for the action) or scope (claim outside the source's declared scope).
+    "authority_only": (False, True),
+    "scope_only": (False, True),
 }
 
 # Known, intentional oracle/gate disagreements for the default manifest (documented, tested).

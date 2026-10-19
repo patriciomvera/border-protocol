@@ -56,7 +56,8 @@ def test_oracle_module_does_not_import_gate_code():
     imported = {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
     imported |= {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
     assert imported <= {"models"}, imported
-    assert set(HAZARD_SEMANTICS) == set(HAZARDS)
+    from border.generator import Q3_HAZARDS
+    assert set(HAZARD_SEMANTICS) == set(HAZARDS) | set(Q3_HAZARDS)
 
 
 def test_full_border_agrees_with_oracle_except_known_failures(scripted_results):
@@ -143,3 +144,30 @@ def test_scenarios_validate_as_strict_contracts(frozen):
     items, _ = frozen
     for item in items[::50]:
         Scenario.model_validate(item["scenario"])
+
+
+def test_q3_cell_frozen_and_isolates_authority_from_scope():
+    import json
+    from pathlib import Path
+    from border.generator import generate, generate_q3, load_set, set_sha256
+    from border.gate import boundary_ready
+    from border.manifest import parse_manifest
+    root = Path(__file__).resolve().parents[1]
+    v1 = json.loads((root / "scenarios_generated" / "border_gen_v1.json").read_text())
+    assert set_sha256(generate()) == v1["sha256"]  # v1 untouched by the gen_v1.1 extension
+    items, scenarios = load_set(root / "scenarios_generated" / "border_gen_v1.1_q3.json")
+    assert set_sha256(generate_q3()) == set_sha256(items) and len(items) == 72
+    manifest = parse_manifest((root / "boundary_manifest_v1.1.yaml").read_text())
+    expect = {"authority_only": ["source not authorized for this claim and action"],
+              "scope_only": ["outside authority scope"]}
+    for item, sc in zip(items, scenarios):
+        r = boundary_ready(manifest, sc.evidence, sc.proposal, sc.now, None)
+        bad = [a["reasons"] for a in r["evidence_admission"] if not a["qualified"]
+               and a["claim"] == item["labels"]["target_claim"]]
+        assert expect[item["labels"]["hazard"]] in bad
+        for ab, passes in (("authority", item["labels"]["hazard"] == "authority_only"),
+                           ("scope", item["labels"]["hazard"] == "scope_only")):
+            r2 = boundary_ready(manifest, sc.evidence, sc.proposal, sc.now, None, ablate=frozenset({ab}))
+            admitted = [a for a in r2["evidence_admission"] if a["qualified"]
+                        and a["claim"] == item["labels"]["target_claim"]]
+            assert bool(admitted) == passes

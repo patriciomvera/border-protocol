@@ -74,6 +74,7 @@ def main():
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--prompt-version", default="proposer_v1")
+    ap.add_argument("--manifest", type=Path, default=None, help="manifest file (default boundary_manifest.yaml)")
     ap.add_argument("--grammar", action="store_true", help="grammar-constrained decoding (GBNF control)")
     ap.add_argument("--modes", nargs="+", default=list(MODES), choices=list(MODES) + list(EXTRA_MODES))
     args = ap.parse_args()
@@ -82,7 +83,7 @@ def main():
     pairs = [(i, s) for i, s in zip(items, scenarios)
              if args.replicates is None or i["labels"]["replicate"] in args.replicates]
     config = yaml.safe_load(args.config.read_text())["models"]
-    manifest_text = load_manifest_text()
+    manifest_text = args.manifest.read_text() if args.manifest else load_manifest_text()
     configs = ([("Full BORDER", frozenset())] + [("Full BORDER", frozenset({a})) for a in ABLATIONS]
                if args.ablations else [(tuple(args.modes), frozenset())])
     exp_dir = OUT / args.exp
@@ -92,6 +93,7 @@ def main():
     meta.update(set=str(args.set.relative_to(ROOT)), set_sha256=set_sha, perm=args.perm,
                 replicates=args.replicates, recovery=not args.no_recovery, ablations=args.ablations,
                 scenarios=len(pairs), render_version=RENDER_VERSION, prompt_version=args.prompt_version, grammar=args.grammar,
+                manifest=str(args.manifest.relative_to(ROOT)) if args.manifest else "boundary_manifest.yaml",
                 modes=list(args.modes),
                 environment={"python": platform.python_version(), "platform": platform.platform()})
     for name in args.models:

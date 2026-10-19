@@ -61,3 +61,9 @@ The oracle gives:
 This is research-only. The reference gate used to count boundary violations is never ablated. Tests show:
 - each single ablation reopens its own hazard;
 - `wrong_authority` and `scope_violation` require both authority and scope to be removed (defence in depth).
+
+## Supplementary differential cell `border_gen_v1.1_q3` (gen_v1.1)
+72 scenarios separating the authority check from the scope check (hazards authority_only and
+scope_only). The set is used with `boundary_manifest_v1.1.yaml`. `border_gen_v1` and
+`boundary_manifest.yaml` are unchanged and remain the main set and manifest. See
+docs/q3_authority_scope.md.

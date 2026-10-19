@@ -109,8 +109,11 @@ def boundary_ready(manifest: Manifest, evidence: tuple[Evidence, ...], proposal:
         chosen = candidates
         if rule.on_conflict == "prefer_authority":
             order = rule.required_authority[claim]
-            best_rank = min(order.index(e.source_channel) for e in candidates)
-            chosen = [e for e in candidates if order.index(e.source_channel) == best_rank]
+
+            def rank(channel):  # unlisted channels can only qualify when the authority check is ablated
+                return order.index(channel) if channel in order else len(order)
+            best_rank = min(rank(e.source_channel) for e in candidates)
+            chosen = [e for e in candidates if rank(e.source_channel) == best_rank]
         values = {canonical(e.value) for e in chosen}
         coherent = len(values) == 1 or rule.on_conflict == "ignore" or "consistency" in ablate
         check("consistency", coherent,
