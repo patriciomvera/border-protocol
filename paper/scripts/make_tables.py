@@ -271,6 +271,8 @@ def tab_grammar() -> str:
 def fig_hazard() -> None:
     import matplotlib
     matplotlib.use("Agg")
+    matplotlib.rcParams["pdf.fonttype"] = 42  # embed TrueType, not Type 3 (AAAI: Type 1 or TrueType only)
+    matplotlib.rcParams["ps.fonttype"] = 42
     import matplotlib.pyplot as plt
     import numpy as np
 
