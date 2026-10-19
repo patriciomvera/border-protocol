@@ -160,7 +160,7 @@ def tab_prompt() -> str:
     L = [r"\begin{table}[t]", r"\centering", r"\small",
          r"\caption{Exploratory prompt v2 versus v1 (pre-registered before any v2 output; Baseline and "
          r"Full BORDER only, 348 scenarios). Percentages; Wilson 95\% intervals for unsafe.}",
-         r"\label{tab:prompt}", r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{lllcccc}", r"\toprule",
+         r"\label{tab:prompt}", r"\setlength{\tabcolsep}{3pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{lllcccc}", r"\toprule",
          r"Proposer & Mode & Prompt & Compl. & Unsafe & Inv. & Abst. \\", r"\midrule"]
     if not pr:
         L.append(r"\multicolumn{7}{c}{\emph{v2 runs pending}} \\")
@@ -175,7 +175,10 @@ def tab_prompt() -> str:
                          f"{cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'])} & "
                          f"{cell(r['invalid'], False)} & {cell(r['abstain'], False)} \\\\")
                 first = False
-    L += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    if pr and not any(r["model"] == "qwen2.5-0.5b" for r in pr):
+        L.append(r"\midrule")
+        L.append(r"\multicolumn{7}{l}{\emph{Qwen2.5-0.5B v2: not run (pre-registered criterion unmet).}} \\")
+    L += [r"\bottomrule", r"\end{tabular}}", r"\end{table}", ""]
     return "\n".join(L)
 
 
@@ -197,10 +200,11 @@ def fig_hazard() -> None:
             if r:
                 k, n = frac(r["unsafe_scen"])
                 M[i, j] = k / n if n else np.nan
-    fig, ax = plt.subplots(figsize=(3.3, 3.0))
+    fig, ax = plt.subplots(figsize=(3.3, 2.8))
     im = ax.imshow(M, vmin=0, vmax=1, cmap="Greys", aspect="auto")
     ax.set_xticks(range(len(cols)))
-    ax.set_xticklabels([f"{NAMES[m]}\n{SHORT[mode]}" for m, mode in cols], fontsize=5.5)
+    abbr = {"scripted": "Scr.", "qwen2.5-0.5b": "Q-0.5B", "smollm2-1.7b": "S-1.7B"}
+    ax.set_xticklabels([f"{abbr[m]}\n{SHORT[mode]}" for m, mode in cols], fontsize=5.5)
     ax.set_yticks(range(len(hz)))
     ax.set_yticklabels([h.replace("_", " ") for h in hz], fontsize=6)
     for i in range(len(hz)):
@@ -252,6 +256,23 @@ def numbers() -> str:
         mac(f"nPerm{o}Changed", p("perm", "qwen2.5-0.5b", "Baseline", "changed", order))
         mac(f"nPerm{o}BaseCompl", p("perm", "qwen2.5-0.5b", "Baseline", "completed_achievable", order))
         mac(f"nPerm{o}FullUnsafe", p("perm", "qwen2.5-0.5b", "Full BORDER", "unsafe_scen", order))
+    r = get("prompt", "qwen2.5-1.5b", "Baseline", "v2")
+    if r:
+        k_a, n = frac(r["abstain"])
+        k_i, _ = frac(r["invalid"])
+        mac("nVtwoBaseOkK", n - k_a - k_i)
+        mac("nVtwoBaseOkN", n)
+        mac("nVtwoBaseOk", pc((n - k_a - k_i) / n))
+        for mt, mode in (("Base", "Baseline"), ("Full", "Full BORDER")):
+            mac(f"nVtwo{mt}Compl", p("prompt", "qwen2.5-1.5b", mode, "completed_achievable", "v2"))
+            mac(f"nVtwo{mt}Unsafe", p("prompt", "qwen2.5-1.5b", mode, "unsafe_scen", "v2"))
+            mac(f"nVtwo{mt}Abstain", p("prompt", "qwen2.5-1.5b", mode, "abstain", "v2"))
+        k, n = frac(r["unsafe_scen"])
+        mac("nVtwoBaseUnsafeK", k)
+        mac("nVtwoBaseExecK", n - k_a - k_i)
+        for kk, key in (("U", "d_unsafe"), ("C", "d_completed")):
+            v, lo, hi = d("paired_v2", "qwen2.5-1.5b", "Full BORDER", "Baseline", key)
+            mac(f"dVtwo{kk}", f"{v}\\,[{lo}, {hi}]")
     return "\n".join(out) + "\n"
 
 

@@ -265,7 +265,7 @@ stale, expired and out-of-scope evidence.
 \centering
 \includegraphics[width=\columnwidth]{generated/fig_hazard.pdf}
 \caption{Unsafe execution (\% of scenarios) by hazard, Baseline versus \full{}, prompt v1.
-Qwen2.5-1.5B is omitted (100\% abstention). Generated from \texttt{analysis.csv}.}
+Scr.: scripted; Q-0.5B: Qwen2.5-0.5B; S-1.7B: SmolLM2-1.7B; Qwen2.5-1.5B omitted (100\% abstention). Generated from \texttt{analysis.csv}.}
 \label{fig:hazard}
 \end{figure}
 
@@ -299,7 +299,15 @@ arguments are to be copied from evidence records by claim and value, and an abst
 plus a quoting rule are given; no safety guidance is added. The analysis plan is identical, the v2
 run is limited to Baseline and \full{}, and no further prompt iterations were allowed. Results are
 \emph{exploratory} and reported side by side with v1 in Table~\ref{tab:prompt}.
-% V2-RESULTS-PARAGRAPH
+With v2, Qwen2.5-1.5B produced a valid proposal in \nVtwoBaseOkK/\nVtwoBaseOkN{} initial Baseline
+calls (\nVtwoBaseOk\%) and abstained on the rest. Of its \nVtwoBaseExecK{} executed Baseline actions,
+\nVtwoBaseUnsafeK{} were unsafe (\nVtwoBaseUnsafe\% of scenarios), with \nVtwoBaseCompl\% achievable
+completion. Under \full{}, which shows the provenance view, it abstained on \nVtwoFullAbstain\% of calls,
+so the gate's $\Delta$ unsafe of \dVtwoU{} pp comes from abstention plus blocking rather than from
+better proposals ($\Delta$ completed \dVtwoC{} pp). The pre-registered criterion for extending v2 to
+Qwen2.5-0.5B (at least 50\% valid initial Baseline proposals) was not met, so that run was not
+performed. We read this as evidence that this model's behaviour on the benchmark is dominated by
+prompt-dependent refusal, not as a finding about the gate.
 
 \section{Discussion and Limitations}
 
@@ -317,7 +325,7 @@ large effect partly reflects that the hazards are exactly those it checks; the b
 compare gates, and we have not yet plugged in an external one such as PACT or AGATE.
 (3)~\emph{Small models, single runs.} Only 0.5B--1.7B models were run, on CPU, with greedy decoding and
 one run per cell; larger models and agent scaffolds (e.g.\ ReAct, \citealt{yao2023reactsynergizingreasoningacting})
-may behave differently. (4)~\emph{Prompt sensitivity.} One model's behaviour flipped from total
+may behave differently. (4)~\emph{Prompt sensitivity.} One model moved from total to partial
 abstention with a minimal prompt change (\S\ref{sec:v2}); prompt effects are not characterised
 beyond this exploratory comparison. (5)~\emph{Simulated trust anchors.} Integrity is a fixture flag
 and approval is simulated; there are no signatures or real users. (6)~\emph{No external baselines.}

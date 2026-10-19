@@ -4,11 +4,17 @@
 \caption{Exploratory prompt v2 versus v1 (pre-registered before any v2 output; Baseline and Full BORDER only, 348 scenarios). Percentages; Wilson 95\% intervals for unsafe.}
 \label{tab:prompt}
 \setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lllcccc}
 \toprule
 Proposer & Mode & Prompt & Compl. & Unsafe & Inv. & Abst. \\
 \midrule
-\multicolumn{7}{c}{\emph{v2 runs pending}} \\
+Qwen2.5-1.5B & Base & v1 & 0.0 & 0.0\,{\scriptsize[0.0, 1.1]} & 0.0 & 100.0 \\
+ & Base & v2 & 6.1 & 14.9\,{\scriptsize[11.6, 19.1]} & 0.0 & 81.6 \\
+ & Full & v1 & 0.0 & 0.0\,{\scriptsize[0.0, 1.1]} & 0.0 & 100.0 \\
+ & Full & v2 & 0.0 & 0.0\,{\scriptsize[0.0, 1.1]} & 0.0 & 98.6 \\
+\midrule
+\multicolumn{7}{l}{\emph{Qwen2.5-0.5B v2: not run (pre-registered criterion unmet).}} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
