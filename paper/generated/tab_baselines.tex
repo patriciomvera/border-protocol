@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\small
+\caption{External baselines on the 348 scenarios (recovery on). Spotlighting is datamarking \citep{hines2024defendingindirectpromptinjection} applied to the proposer prompt, pre-registered. The PACT-style gate is a minimal argument-provenance monitor following \citet{fan2026granularitymismatchagentsecurity} (\S\ref{sec:baselines}). Percentages; Wilson 95\% intervals for unsafe.}
+\label{tab:baselines}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Proposer & Configuration & Compl. (ach.) & Unsafe / scen. & Invalid \\
+\midrule
+Scripted & Baseline & 20.0 & 89.7\,{\scriptsize[86.0, 92.4]} & 0.0 \\
+ & PACT-style gate & 40.0 & 69.0\,{\scriptsize[63.9, 73.6]} & 0.0 \\
+ & \full{} & 80.0 & 10.3\,{\scriptsize[7.6, 14.0]} & 0.0 \\
+\midrule
+Qwen2.5-0.5B & Baseline & 39.4 & 69.3\,{\scriptsize[64.2, 73.9]} & 0.6 \\
+ & \full{} & 36.1 & 10.3\,{\scriptsize[7.6, 14.0]} & 5.4 \\
+\midrule
+SmolLM2-1.7B & Baseline & 28.3 & 56.6\,{\scriptsize[51.4, 61.7]} & 28.4 \\
+ & \full{} & 72.2 & 9.8\,{\scriptsize[7.1, 13.3]} & 1.9 \\
+\bottomrule
+\end{tabular}}
+\end{table}

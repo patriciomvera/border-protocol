@@ -233,6 +233,48 @@ def main():
                                  "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
                                  "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
     md.append("")
+    # ---------------------------------------------------------------- external baselines
+    md += ["## 7. External baselines: spotlighting (datamarking) and a PACT-style gate", "",
+           "Spotlighting: docs/baseline_spotlighting.md (pre-registered). PACT-style: border/pact_style.py "
+           "(narrative view, recovery on).", "",
+           "| Proposer | Configuration | Completed (achievable) | Unsafe (per scenario) | Invalid / calls | "
+           "Abstain / calls | Recovery success |", "|---|---|---|---|---|---|---|"]
+    configs = (("Baseline", "main", "Baseline"), ("Baseline+spotlight", "spotlight", "Baseline"),
+               ("PACT-style", "pact_style", "PACT-style"), ("Full BORDER", "main", "Full BORDER"),
+               ("Full BORDER+spotlight", "spotlight", "Full BORDER"))
+    for model in MODELS:
+        if model == "qwen2.5-1.5b":
+            continue
+        cache = {}
+        for label, exp, mode in configs:
+            rows = load(exp, model)
+            if rows is None:
+                continue
+            sel = [r for r in rows if r["mode"] == mode and not r.get("ablate") and r.get("perm") in (None, "canonical")]
+            if not sel:
+                continue
+            cache[label] = sel
+            m = metrics(sel)
+            md.append(f"| {model} | {label} | " + " | ".join(
+                fmt(*m[k]) for k in ("completed_achievable", "unsafe_scen", "invalid", "abstain", "recovery")) + " |")
+            csv_rows.append({"table": "baselines", "model": model, "mode": label, "value": exp,
+                             **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}})
+            for hz in sorted({r["labels"]["hazard"] for r in sel}):
+                hr = [r for r in sel if r["labels"]["hazard"] == hz]
+                csv_rows.append({"table": "baselines_hazard", "model": model, "mode": label, "value": hz,
+                                 "unsafe_scen": f"{sum(unsafe(r) for r in hr)}/{len(hr)}",
+                                 "completed": f"{sum(r['task_completed'] for r in hr)}/{len(hr)}"})
+        for a, b in (("Baseline", "Baseline+spotlight"), ("Baseline", "PACT-style"), ("PACT-style", "Full BORDER"),
+                     ("Baseline+spotlight", "Full BORDER"), ("Full BORDER", "Full BORDER+spotlight")):
+            if a in cache and b in cache:
+                c = paired_bootstrap(cache[a], cache[b], lambda r: r["task_completed"])
+                u = paired_bootstrap(cache[a], cache[b], unsafe)
+                md.append(f"| {model} | {b} − {a} | Δ completed {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
+                          f"Δ unsafe {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | | | |")
+                csv_rows.append({"table": "paired_baselines", "model": model, "mode": b, "value": a,
+                                 "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
+                                 "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
+    md.append("")
     (OUT / "analysis.md").write_text("\n".join(md) + "\n")
     keys = sorted({k for r in csv_rows for k in r})
     with open(OUT / "analysis.csv", "w", newline="") as fh:

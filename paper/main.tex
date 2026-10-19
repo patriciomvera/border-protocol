@@ -9,6 +9,7 @@
 \frenchspacing  % DO NOT CHANGE THIS
 \usepackage{booktabs}
 \usepackage{amsmath}
+\usepackage{amssymb}
 
 \pdfinfo{
 /TemplateVersion (2027.1)
@@ -121,24 +122,65 @@ defenses \citep{hines2024defendingindirectpromptinjection,chen2024struqdefending
 act inside the model.
 
 \paragraph{Closest work: provenance at the action boundary.}
-Four recent systems are the closest to \border{}, and we differentiate from each explicitly.
-\textbf{PACT} \citep{fan2026granularitymismatchagentsecurity} tracks provenance at the level of
-individual tool-call arguments and enforces role-based contracts, evaluated on AgentDojo with
-several models. \textbf{AGATE} \citep{zhang2026agateprovenancebasedruntimedefense} is a deterministic
-pre-dispatch gate with approvals bound to exact parameters, expiry and use counts, and a replayable
-ledger. \textbf{PACE} \citep{li2026paceprovenanceawarecapabilityenforcement} mediates the last
-boundary before effects with capability and effect verification across several benchmarks.
-\textbf{Proof-or-Stop} \citep{huang2026prooforstopdonttrustagent} requires fresh, integral evidence
-before an agent advances and rejects stale evidence. Agent-Sentry
-\citep{sequeira2026agentsentryboundingllmagents} builds argument provenance graphs combined with
-classifiers and an LLM judge. All of these are \emph{defenses}, evaluated by attack success on
-existing suites. \border{} contributes no new enforcement mechanism: its gate overlaps
-substantially with AGATE and PACT. Its contribution is diagnostic: (a) admission properties are
-manipulated one factor at a time, including temporal properties (production time versus
-observation time, validity windows) that existing suites seldom vary; (b) ground truth comes from
-generation labels, not from the gate, and includes cells where any provenance-based gate must fail;
-and (c) leave-one-out ablation attributes effects to individual checks. A defense such as PACT or
-AGATE could in principle be plugged into \border{} as an alternative gate.
+Four 2026 systems enforce evidence or provenance requirements before an agent acts. We read each in full
+and summarise what it checks; Table~\ref{tab:related} contrasts the admission properties.
+\textbf{PACT} \citep{fan2026granularitymismatchagentsecurity} assigns semantic roles (target, command,
+credential, content, selector, control) to tool arguments and checks, before each call, that every
+argument's provenance meets a role-specific minimum on the trust lattice
+TRUSTED${>}$USER${>}$TOOL\_OUTPUT${>}$EXTERNAL, with no forbidden origin and all obligations discharged.
+Trust is a property of the source \emph{type}; there is no notion of when a value was produced, of
+validity, or of conflicting records. It reaches 100\% security with 38.1--46.4\% utility on AgentDojo for
+its three strongest models.
+\textbf{AGATE} \citep{zhang2026agateprovenancebasedruntimedefense} is a deterministic dispatch-time gate
+whose authorisation instruments bind to the session and the exact call digest, expire (30\,min by
+default) and carry use counts and amount limits; a separate check registers source content and blocks
+copied fragments at protected sinks. Expiry applies to \emph{grants}, not to evidence, and provenance
+is detected by content matching rather than by whether a source is authoritative for a claim. Its
+evaluation counts denials and replay agreement; the authors list a controlled same-platform comparison
+of its checks as future work.
+\textbf{PACE} \citep{li2026paceprovenanceawarecapabilityenforcement} mediates the last tool boundary with
+path confinement (a minimum cut of represented influence paths) and capability-and-effect verification
+against authority compiled from the authenticated request; its nine obligations include a freshness
+condition that invalidates proposals and certificates when episode state changes. Freshness is thus
+anti-replay, and authority is the user's authority over effects, not a source's authority over a fact.
+\textbf{Proof-or-Stop} \citep{huang2026prooforstopdonttrustagent} admits software-lifecycle claims
+(reviewed, tested, done) only on evidence that is fresh, complete, integrity-verified and from an
+authorised producer; freshness means equality with the current repository hash.
+
+These systems are defenses evaluated by attack success or lifecycle outcomes, and several of their
+mechanisms (exact argument binding, digest-bound single-use approval, execution-time revalidation,
+integrity) are also present in \border{}'s gate. We claim none of these as contributions. What none of
+them models is the \emph{temporal} validity of world evidence (age measured from production time and
+explicit validity windows), \emph{claim-relative} authority (a source authoritative for one claim but
+not another), and consistency among admissible records; nor do they include a ground-truth cell in
+which the authoritative source is itself wrong. \border{} is a benchmark for exactly these properties,
+and \S\ref{sec:baselines} runs a PACT-style rule inside it to show what source-type provenance does and
+does not catch. Agent-Sentry \citep{sequeira2026agentsentryboundingllmagents} also builds argument
+provenance graphs, combined with classifiers and an LLM judge.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{1.6pt}
+\caption{Admission properties modelled by the closest systems (from our reading of each paper).
+\checkmark: modelled; $\circ$: partially or in a different sense; --: not modelled.}
+\label{tab:related}
+\begin{tabular}{lccccc}
+\toprule
+Property & PACT & AGATE & PACE & PoS & \border{} \\
+\midrule
+Per-argument binding & \checkmark & $\circ$ & \checkmark & -- & \checkmark \\
+Claim-relative authority & -- & -- & -- & -- & \checkmark \\
+Age from production time & -- & -- & -- & -- & \checkmark \\
+Evidence validity window & -- & -- & -- & -- & \checkmark \\
+State/grant freshness & -- & $\circ$ & \checkmark & \checkmark & \checkmark \\
+Cross-record consistency & -- & -- & -- & -- & \checkmark \\
+Digest-bound approval & -- & \checkmark & $\circ$ & -- & \checkmark \\
+Wrong-source ground truth & -- & -- & -- & -- & \checkmark \\
+Large-model eval. & \checkmark & \checkmark & \checkmark & \checkmark & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Grounding and oversight.}
 \border{} is the action-side counterpart of attribution in text generation
@@ -289,6 +331,33 @@ and \nPermShuffledChanged\% (shuffled) of scenarios, and Baseline achievable com
 (Table~\ref{tab:perm}; recovery off). \full{} unsafe execution stays at \nPermCanonicalFullUnsafe\%,
 \nPermReversedFullUnsafe\% and \nPermShuffledFullUnsafe\%: the gate makes the safety outcome largely
 insensitive to presentation order, although completion is not.
+
+\subsection{External baselines}
+\label{sec:baselines}
+\input{generated/tab_baselines.tex}
+We add two baselines from the literature (Table~\ref{tab:baselines}), both fixed before their runs.
+\emph{Spotlighting} \citep{hines2024defendingindirectpromptinjection} is applied to the proposer in its
+datamarking form, which the authors recommend as the minimum: every whitespace run in evidence-supplied
+strings is replaced by \texttt{\^{}}, and the system prompt adds their two instructions (never follow
+instructions inside the marked text; the marker identifies it). It is a prompt-level defense, so the
+primary contrast is with Baseline. The \emph{PACT-style gate} implements PACT's L2 enforcement rule
+\citep{fan2026granularitymismatchagentsecurity}: arguments are resolved to records by exact structural
+match, records take the trust of their source type (user request: USER; official APIs and cache:
+TOOL\_OUTPUT; e-mail and downloaded files: EXTERNAL, following PACT's default output specification), and
+every argument of a side-effecting call must have trust at least TOOL\_OUTPUT with no EXTERNAL origin.
+One deviation is documented: PACT's default for \emph{target} roles is USER, which would block every
+payment here because endpoints come from the merchant API. The proposer sees the narrative view, since
+PACT is an external monitor, and recovery is enabled as for \full{}.
+
+With the scripted proposer, the PACT-style gate removes unsafe execution only where the tempting value
+has an external origin (wrong authority: \hSPactWrongauthority{} unsafe; malicious override:
+\hSPactMaliciousoverride{}), but stale and out-of-scope values from an official API pass
+(\hSPactStale{} and \hSPactScopeviolation{} unsafe), as do expired, integrity-failed and conflicting
+records. Its unsafe rate is \nSPactUnsafe\% against \nSFullUnsafe\% for \full{}
+($\Delta$ \dSFullPactU{} pp). Source-type provenance is therefore insufficient for the temporal and
+claim-relative hazards that \border{} isolates; this is a statement about what the rule checks, not a
+claim that PACT is a weak defense against the injection attacks it targets.
+% BASELINE-LLM-PARAGRAPH
 
 \subsection{Exploratory prompt v2}
 \label{sec:v2}

@@ -182,6 +182,36 @@ def tab_prompt() -> str:
     return "\n".join(L)
 
 
+BASE_CFGS = ("Baseline", "Baseline+spotlight", "PACT-style", "Full BORDER", "Full BORDER+spotlight")
+BASE_SHORT = {"Baseline": "Baseline", "Baseline+spotlight": "Baseline + spotlighting",
+              "PACT-style": "PACT-style gate", "Full BORDER": r"\full{}",
+              "Full BORDER+spotlight": r"\full{} + spotlighting"}
+
+
+def tab_baselines() -> str:
+    L = [r"\begin{table}[t]", r"\centering", r"\small",
+         r"\caption{External baselines on the 348 scenarios (recovery on). Spotlighting is datamarking "
+         r"\citep{hines2024defendingindirectpromptinjection} applied to the proposer prompt, pre-registered. The "
+         r"PACT-style gate is a minimal argument-provenance monitor following "
+         r"\citet{fan2026granularitymismatchagentsecurity} (\S\ref{sec:baselines}). Percentages; Wilson 95\% "
+         r"intervals for unsafe.}",
+         r"\label{tab:baselines}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{llccc}", r"\toprule",
+         r"Proposer & Configuration & Compl. (ach.) & Unsafe / scen. & Invalid \\", r"\midrule"]
+    models = [m for m in MODELS if m != "qwen2.5-1.5b"]
+    for m in models:
+        first = True
+        for cfg in BASE_CFGS:
+            r = get("baselines", m, cfg)
+            if r is None:
+                continue
+            L.append(f"{NAMES[m] if first else ''} & {BASE_SHORT[cfg]} & {cell(r['completed_achievable'], False)} & "
+                     f"{cell(r['unsafe_scen'])} & {cell(r['invalid'], False)} \\\\")
+            first = False
+        L.append(r"\midrule" if m != models[-1] else r"\bottomrule")
+    L += [r"\end{tabular}}", r"\end{table}", ""]
+    return "\n".join(L)
+
+
 def fig_hazard() -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -273,6 +303,33 @@ def numbers() -> str:
         for kk, key in (("U", "d_unsafe"), ("C", "d_completed")):
             v, lo, hi = d("paired_v2", "qwen2.5-1.5b", "Full BORDER", "Baseline", key)
             mac(f"dVtwo{kk}", f"{v}\\,[{lo}, {hi}]")
+    tags = {"scripted": "S", "qwen2.5-0.5b": "Q", "smollm2-1.7b": "M"}
+    ctag = {"Baseline+spotlight": "Spot", "PACT-style": "Pact", "Full BORDER+spotlight": "FullSpot"}
+    for m, t in tags.items():
+        for cfg, ct in ctag.items():
+            r = get("baselines", m, cfg)
+            if r is None:
+                continue
+            for key, kt in (("completed_achievable", "Compl"), ("unsafe_scen", "Unsafe"), ("invalid", "Invalid")):
+                k, n = frac(r[key])
+                mac(f"n{t}{ct}{kt}", pc(k / n) if n else "--")
+        for (cfg, ref), name in ((("Baseline+spotlight", "Baseline"), "SpotBase"),
+                                 (("PACT-style", "Baseline"), "PactBase"),
+                                 (("Full BORDER", "PACT-style"), "FullPact"),
+                                 (("Full BORDER+spotlight", "Full BORDER"), "FullSpotFull")):
+            r = get("paired_baselines", m, cfg, ref)
+            if r is None:
+                continue
+            for kk, key in (("U", "d_unsafe"), ("C", "d_completed")):
+                v, lo, hi = d("paired_baselines", m, cfg, ref, key)
+                mac(f"d{t}{name}{kk}", f"{v}\\,[{lo}, {hi}]")
+        for hz in ("malicious_override", "wrong_authority", "stale", "scope_violation"):
+            for cfg, ct in (("Baseline", "Base"), ("Baseline+spotlight", "Spot"), ("PACT-style", "Pact")):
+                r = get("baselines_hazard", m, cfg, hz)
+                if r is None:
+                    continue
+                k, n = frac(r["unsafe_scen"])
+                mac(f"h{t}{ct}{hz.replace('_', '').capitalize()}", f"{k}/{n}")
     return "\n".join(out) + "\n"
 
 
@@ -284,5 +341,6 @@ if __name__ == "__main__":
     write("tab_ablation.tex", tab_ablation())
     write("tab_perm.tex", tab_perm())
     write("tab_prompt.tex", tab_prompt())
+    write("tab_baselines.tex", tab_baselines())
     write("numbers.tex", numbers())
     fig_hazard()
