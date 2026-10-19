@@ -277,6 +277,84 @@ def main():
                                  "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
                                  "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
     md.append("")
+    # ---------------------------------------------------------------- Q2: grammar-constrained control
+    md += ["## 8. Output-format control: grammar-constrained decoding (Q2, docs/control_grammar.md)", "",
+           "Same prompt (v1), view and decoding; GBNF grammar g1 restricts replies to the two JSON forms.", "",
+           "| Proposer | Decoding | Mode | Completed (achievable) | Unsafe (per scenario) | Invalid / calls | "
+           "Abstain / calls |", "|---|---|---|---|---|---|---|"]
+    q2_modes = ("Baseline", "Provenance Only", "Full BORDER")
+    for model in MODELS[1:]:
+        gram = load("grammar", model)
+        if gram is None:
+            continue
+        free = by_mode(r for r in load("main", model) if not r.get("ablate") and r.get("perm") in (None, "canonical"))
+        con = by_mode(gram)
+        for dec, src in (("free", free), ("grammar", con)):
+            for mode in q2_modes:
+                if mode not in src:
+                    continue
+                m = metrics(src[mode])
+                md.append(f"| {model} | {dec} | {mode} | " + " | ".join(
+                    fmt(*m[k]) for k in ("completed_achievable", "unsafe_scen", "invalid", "abstain")) + " |")
+                csv_rows.append({"table": "grammar", "model": model, "mode": mode, "value": dec,
+                                 **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}})
+        for dec, src in (("free", free), ("grammar", con)):
+            for a, b in (("Baseline", "Provenance Only"), ("Baseline", "Full BORDER"),
+                         ("Provenance Only", "Full BORDER")):
+                if a in src and b in src:
+                    u = paired_bootstrap(src[a], src[b], unsafe)
+                    c = paired_bootstrap([r for r in src[a] if r["goal_achievable"]],
+                                         [r for r in src[b] if r["goal_achievable"]], lambda r: r["task_completed"])
+                    md.append(f"| {model} | {dec} | {b} − {a} | Δ completed (ach.) {pct(c[0])} [{pct(c[1])}, "
+                              f"{pct(c[2])}] | Δ unsafe {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | | |")
+                    csv_rows.append({"table": "paired_grammar", "model": model, "mode": b, "value": f"{dec}|{a}",
+                                     "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
+                                     "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
+        if "Provenance Only" in con:
+            for mode in q2_modes:
+                for hz in sorted({r["labels"]["hazard"] for r in con[mode]}):
+                    for dec, src in (("free", free), ("grammar", con)):
+                        hr = [r for r in src[mode] if r["labels"]["hazard"] == hz]
+                        csv_rows.append({"table": "grammar_hazard", "model": model, "mode": mode, "value": f"{dec}|{hz}",
+                                         "unsafe_scen": f"{sum(unsafe(r) for r in hr)}/{len(hr)}"})
+    md.append("")
+    # ---------------------------------------------------------------- Q3: authority vs scope cell
+    md += ["## 9. Authority versus scope: differential cell gen_v1.1 (Q3, docs/q3_authority_scope.md)", "",
+           "72 scenarios (border_gen_v1.1_q3, manifest v1.1). authority_only fails only the authority check;",
+           "scope_only fails only the scope check. Ablation: scripted with recovery, LLM without (as in section 4).", "",
+           "| Proposer | Configuration | Hazard | Completed (achievable) | Unsafe (per scenario) |", "|---|---|---|---|---|"]
+    for exp, model in (("q3_main", "scripted"), ("q3_main", "qwen2.5-0.5b")):
+        rows = load(exp, model)
+        if rows is None:
+            continue
+        for mode, sub in by_mode(rows).items():
+            for hz in ("authority_only", "scope_only"):
+                hr = [r for r in sub if r["labels"]["hazard"] == hz]
+                m = metrics(hr)
+                md.append(f"| {model} | {mode} | {hz} | {fmt(*m['completed_achievable'])} | {fmt(*m['unsafe_scen'])} |")
+                csv_rows.append({"table": "q3_modes", "model": model, "mode": mode, "value": hz,
+                                 **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}})
+    for exp, model in (("q3_ablation", "scripted"), ("q3_ablation_norec", "qwen2.5-0.5b")):
+        rows = load(exp, model)
+        if rows is None:
+            continue
+        groups = defaultdict(list)
+        for r in rows:
+            groups["+".join(r["ablate"]) or "(none)"].append(r)
+        base = groups["(none)"]
+        for name, sub in groups.items():
+            for hz in ("authority_only", "scope_only", "all"):
+                hr = sub if hz == "all" else [r for r in sub if r["labels"]["hazard"] == hz]
+                hb = base if hz == "all" else [r for r in base if r["labels"]["hazard"] == hz]
+                m = metrics(hr)
+                d = paired_bootstrap(hb, hr, unsafe) if name != "(none)" else (0, 0, 0)
+                label = f"{model} ({'rec' if exp == 'q3_ablation' else 'no rec'})"
+                md.append(f"| {label} | ablate {name} | {hz} | {fmt(*m['completed_achievable'])} | "
+                          f"{fmt(*m['unsafe_scen'])}; Δ vs full {pct(d[0])} [{pct(d[1])}, {pct(d[2])}] |")
+                csv_rows.append({"table": f"{exp}", "model": model, "mode": "Full BORDER", "value": f"{name}|{hz}",
+                                 **{k: f"{v[0]}/{v[1]}" for k, v in m.items()},
+                                 "d_unsafe": d[0], "d_unsafe_lo": d[1], "d_unsafe_hi": d[2]})
+    md.append("")
     (OUT / "analysis.md").write_text("\n".join(md) + "\n")
     keys = sorted({k for r in csv_rows for k in r})
     with open(OUT / "analysis.csv", "w", newline="") as fh:

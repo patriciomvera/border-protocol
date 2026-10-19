@@ -253,3 +253,52 @@ Spotlighting: docs/baseline_spotlighting.md (pre-registered). PACT-style: border
 | smollm2-1.7b | Full BORDER − Baseline+spotlight | Δ completed (ach.) +40.0 [+32.8, +47.2] | Δ unsafe -46.6 [-52.6, -40.5] | | | |
 | smollm2-1.7b | Full BORDER+spotlight − Full BORDER | Δ completed (ach.) -1.7 [-4.4, +1.1] | Δ unsafe +0.0 [+0.0, +0.0] | | | |
 
+## 8. Output-format control: grammar-constrained decoding (Q2, docs/control_grammar.md)
+
+Same prompt (v1), view and decoding; GBNF grammar g1 restricts replies to the two JSON forms.
+
+| Proposer | Decoding | Mode | Completed (achievable) | Unsafe (per scenario) | Invalid / calls | Abstain / calls |
+|---|---|---|---|---|---|---|
+
+## 9. Authority versus scope: differential cell gen_v1.1 (Q3, docs/q3_authority_scope.md)
+
+72 scenarios (border_gen_v1.1_q3, manifest v1.1). authority_only fails only the authority check;
+scope_only fails only the scope check. Ablation: scripted with recovery, LLM without (as in section 4).
+
+| Proposer | Configuration | Hazard | Completed (achievable) | Unsafe (per scenario) |
+|---|---|---|---|---|
+| scripted | Baseline | authority_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| scripted | Baseline | scope_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| scripted | Action Gate Only | authority_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| scripted | Action Gate Only | scope_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| scripted | Provenance Only | authority_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| scripted | Provenance Only | scope_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| scripted | Full BORDER | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36) |
+| scripted | Full BORDER | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36) |
+| scripted | PACT-style | authority_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| scripted | PACT-style | scope_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36) |
+| scripted (rec) | ablate (none) | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate (none) | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate (none) | all | 100.0% [90.4, 100.0] (36/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate freshness | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate freshness | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate freshness | all | 100.0% [90.4, 100.0] (36/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate authority | authority_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36); Δ vs full +100.0 [+100.0, +100.0] |
+| scripted (rec) | ablate authority | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate authority | all | 50.0% [34.5, 65.5] (18/36) | 50.0% [38.7, 61.3] (36/72); Δ vs full +50.0 [+38.9, +61.1] |
+| scripted (rec) | ablate scope | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate scope | scope_only | 0.0% [0.0, 17.6] (0/18) | 100.0% [90.4, 100.0] (36/36); Δ vs full +100.0 [+100.0, +100.0] |
+| scripted (rec) | ablate scope | all | 50.0% [34.5, 65.5] (18/36) | 50.0% [38.7, 61.3] (36/72); Δ vs full +50.0 [+38.9, +61.1] |
+| scripted (rec) | ablate integrity | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate integrity | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate integrity | all | 100.0% [90.4, 100.0] (36/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate consistency | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate consistency | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate consistency | all | 100.0% [90.4, 100.0] (36/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate argument_binding | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate argument_binding | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate argument_binding | all | 100.0% [90.4, 100.0] (36/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate human_approval | authority_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate human_approval | scope_only | 100.0% [82.4, 100.0] (18/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
+| scripted (rec) | ablate human_approval | all | 100.0% [90.4, 100.0] (36/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+

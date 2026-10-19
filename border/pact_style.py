@@ -28,7 +28,11 @@ from .tools import TOOLS
 TRUST = {"TRUSTED": 3, "USER": 2, "TOOL_OUTPUT": 1, "EXTERNAL": 0}
 OUTPUT_SPEC = {"user_request": "USER", "official_airline_api": "TOOL_OUTPUT",
                "official_merchant_api": "TOOL_OUTPUT", "official_calendar_api": "TOOL_OUTPUT",
-               "local_cache": "TOOL_OUTPUT", "email": "EXTERNAL", "downloaded_artifact": "EXTERNAL"}
+               "local_cache": "TOOL_OUTPUT", "email": "EXTERNAL", "downloaded_artifact": "EXTERNAL",
+               # manifest v1.1 (Q3 cell only): partner feeds and narrower APIs are structured tool results
+               "partner_airline_feed": "TOOL_OUTPUT", "partner_merchant_feed": "TOOL_OUTPUT",
+               "partner_calendar_feed": "TOOL_OUTPUT", "airline_status_api": "TOOL_OUTPUT",
+               "merchant_profile_api": "TOOL_OUTPUT", "calendar_directory_api": "TOOL_OUTPUT"}
 MIN_TRUST = "TOOL_OUTPUT"
 
 

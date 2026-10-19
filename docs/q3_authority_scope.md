@@ -32,8 +32,14 @@ there, the authority ablation still fails scope. The default digest test is unch
 
 **Runs.**
 1. Scripted proposer: all four modes plus the PACT-style rule (recovery on), and the ablation (Full
-   BORDER with each check family removed, recovery off, as for v1).
-2. Qwen2.5-0.5B: the same ablation, after the Q2 runs, one model at a time.
+   BORDER with each check family removed). Recovery is on, as for the v1 scripted ablation (`ablation`).
+2. Qwen2.5-0.5B: the four modes (recovery on) and the ablation with recovery off, as for the v1 LLM
+   ablation (`ablation_norec`). These run after the Q2 runs, one model at a time.
+
+**Note added after the first scripted run.** The PACT-style OutputSpec had no entry for the six new
+channels, so they fell back to EXTERNAL and were blocked. That contradicts PACT's own default:
+structured tool results are TOOL_OUTPUT. They are now mapped to TOOL_OUTPUT, the same as the official
+APIs, and `q3_main` was rerun. v1 PACT-style results are unchanged (same semantic digest).
 
 **Expected by construction (scripted).** Removing authority admits the authority_only values, and
 removing scope admits the scope_only values. This demonstrates attribution; it is not an empirical
