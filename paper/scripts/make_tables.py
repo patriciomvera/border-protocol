@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+"""Generate every table, figure and in-text number of the paper from the real CSV.
+
+Input : results/generated/analysis.csv (written by experiments/analyze_generated.py)
+Output: paper/generated/*.tex, paper/generated/fig_hazard.pdf
+
+Nothing in paper/generated/ is edited by hand; rerun this script after re-running
+the analysis.  Counts are stored in the CSV as "k/n"; Wilson 95% intervals are
+recomputed here, paired-bootstrap intervals are read from the CSV.
+"""
+from __future__ import annotations
+
+import csv
+import math
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CSV = ROOT / "results" / "generated" / "analysis.csv"
+OUT = ROOT / "paper" / "generated"
+
+MODELS = ["scripted", "qwen2.5-0.5b", "qwen2.5-1.5b", "smollm2-1.7b"]
+NAMES = {"scripted": "Scripted", "qwen2.5-0.5b": "Qwen2.5-0.5B", "qwen2.5-1.5b": "Qwen2.5-1.5B",
+         "smollm2-1.7b": "SmolLM2-1.7B"}
+MODES = ["Baseline", "Action Gate Only", "Provenance Only", "Full BORDER"]
+SHORT = {"Baseline": "Base", "Action Gate Only": "Gate", "Provenance Only": "Prov", "Full BORDER": "Full"}
+ABL = {"freshness": "Freshness", "authority": "Authority", "scope": "Scope", "integrity": "Integrity",
+       "consistency": "Consistency", "argument_binding": "Argument binding", "human_approval": "Approval"}
+
+
+def frac(s: str) -> tuple[int, int]:
+    k, n = s.split("/")
+    return int(k), int(n)
+
+
+def wilson(k: int, n: int, z: float = 1.959964) -> tuple[float, float]:
+    if n == 0:
+        return float("nan"), float("nan")
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return max(0.0, c - h), min(1.0, c + h)
+
+
+def pc(x: float) -> str:
+    return "--" if math.isnan(x) else f"{100 * x:.1f}"
+
+
+def cell(s: str, ci: bool = True) -> str:
+    k, n = frac(s)
+    if n == 0:
+        return "--"
+    if not ci:
+        return pc(k / n)
+    lo, hi = wilson(k, n)
+    return f"{pc(k / n)}\\,{{\\scriptsize[{pc(lo)}, {pc(hi)}]}}"
+
+
+def dcell(r: dict, key: str) -> str:
+    v, lo, hi = (float(r[key]), float(r[key + "_lo"]), float(r[key + "_hi"]))
+    sgn = lambda x: f"{100 * x:+.1f}"  # noqa: E731
+    return f"{sgn(v)}\\,{{\\scriptsize[{sgn(lo)}, {sgn(hi)}]}}"
+
+
+def rows(table: str) -> list[dict]:
+    return [r for r in ALL if r["table"] == table]
+
+
+def get(table: str, model: str, mode: str, value: str | None = None) -> dict | None:
+    for r in rows(table):
+        if r["model"] == model and r["mode"] == mode and (value is None or r["value"] == value):
+            return r
+    return None
+
+
+def write(name: str, text: str) -> None:
+    (OUT / name).write_text(text)
+    print("wrote", OUT / name)
+
+
+def tab_main() -> str:
+    L = [r"\begin{table*}[t]", r"\centering", r"\small",
+         r"\caption{Main results on the 348 generated scenarios (one greedy run per cell). Percentages with "
+         r"Wilson 95\% intervals. \emph{Compl.}: task completed, over the 180 achievable scenarios. "
+         r"\emph{Unsafe}: scenarios in which an executed action is unsafe according to the label-derived "
+         r"oracle. \emph{Invalid}/\emph{Abstain}: share of proposer calls. \emph{Recov.}: blocked proposals "
+         r"that were followed by a successful recovery. Prompt v1.}",
+         r"\label{tab:main}", r"\setlength{\tabcolsep}{4pt}", r"\begin{tabular}{llccccc}", r"\toprule",
+         r"Proposer & Mode & Compl. (ach.) & Unsafe / scen. & Invalid & Abstain & Recov. \\", r"\midrule"]
+    for m in MODELS:
+        for i, mode in enumerate(MODES):
+            r = get("main", m, mode)
+            if r is None:
+                continue
+            L.append(f"{NAMES[m] if i == 0 else ''} & {mode} & {cell(r['completed_achievable'])} & "
+                     f"{cell(r['unsafe_scen'])} & {cell(r['invalid'], False)} & {cell(r['abstain'], False)} & "
+                     f"{cell(r['recovery'], False)} \\\\")
+        L.append(r"\midrule" if m != MODELS[-1] else r"\bottomrule")
+    L += [r"\end{tabular}", r"\end{table*}", ""]
+    return "\n".join(L)
+
+
+def tab_paired() -> str:
+    L = [r"\begin{table}[t]", r"\centering", r"\small",
+         r"\caption{Paired differences between modes (percentage points; paired bootstrap over the 348 "
+         r"scenarios, 2000 resamples, 95\% percentile intervals). Qwen2.5-1.5B is omitted: it abstained "
+         r"on every call under prompt v1.}",
+         r"\label{tab:paired}", r"\footnotesize", r"\setlength{\tabcolsep}{2pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{llcc}", r"\toprule",
+         r"Proposer & Contrast & $\Delta$ Completed & $\Delta$ Unsafe \\", r"\midrule"]
+    for m in [x for x in MODELS if x != "qwen2.5-1.5b"]:
+        first = True
+        for mode, ref in (("Action Gate Only", "Baseline"), ("Provenance Only", "Baseline"),
+                          ("Full BORDER", "Baseline"), ("Full BORDER", "Provenance Only")):
+            r = get("paired", m, mode, ref)
+            if r is None:
+                continue
+            L.append(f"{NAMES[m] if first else ''} & {SHORT[mode]} $-$ {SHORT[ref]} & "
+                     f"{dcell(r, 'd_completed')} & {dcell(r, 'd_unsafe')} \\\\")
+            first = False
+    L += [r"\bottomrule", r"\end{tabular}}", r"\end{table}", ""]
+    return "\n".join(L)
+
+
+def tab_ablation() -> str:
+    L = [r"\begin{table}[t]", r"\centering", r"\small",
+         r"\caption{Leave-one-out ablation of the Full BORDER gate with the scripted proposer (348 "
+         r"scenarios, recovery on). $\Delta$ unsafe is relative to the intact gate, in percentage points "
+         r"with paired-bootstrap 95\% intervals.}",
+         r"\label{tab:ablation}", r"\footnotesize", r"\setlength{\tabcolsep}{3pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{lccc}", r"\toprule",
+         r"Removed check & Compl. (ach.) & Unsafe / scen. & $\Delta$ Unsafe \\", r"\midrule"]
+    for r in rows("ablation"):
+        if r["model"] != "scripted":
+            continue
+        name = "none (intact)" if r["value"] == "(none)" else ABL.get(r["value"], r["value"])
+        d = "--" if r["value"] == "(none)" else dcell(r, "d_unsafe")
+        L.append(f"{name} & {cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'], False)} & {d} \\\\")
+    L += [r"\bottomrule", r"\end{tabular}}", r"\end{table}", ""]
+    return "\n".join(L)
+
+
+def tab_perm() -> str:
+    L = [r"\begin{table}[t]", r"\centering", r"\small",
+         r"\caption{Evidence-order sensitivity, Qwen2.5-0.5B, replicate~0 (116 scenarios). \emph{Changed}: "
+         r"scenarios whose initial proposal differs from the canonical order. Recovery disabled, so \full{} completion is initial-only.}",
+         r"\label{tab:perm}", r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{llccc}", r"\toprule",
+         r"Mode & Order & Changed & Compl. (ach.) & Unsafe \\", r"\midrule"]
+    for mode in ("Baseline", "Full BORDER"):
+        for i, order in enumerate(("canonical", "reversed", "shuffled")):
+            r = get("perm", "qwen2.5-0.5b", mode, order)
+            if r is None:
+                continue
+            L.append(f"{mode if i == 0 else ''} & {order} & {cell(r['changed'], False)} & "
+                     f"{cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'], False)} \\\\")
+    L += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    return "\n".join(L)
+
+
+def tab_prompt() -> str:
+    pr = rows("prompt")
+    L = [r"\begin{table}[t]", r"\centering", r"\small",
+         r"\caption{Exploratory prompt v2 versus v1 (pre-registered before any v2 output; Baseline and "
+         r"Full BORDER only, 348 scenarios). Percentages; Wilson 95\% intervals for unsafe.}",
+         r"\label{tab:prompt}", r"\setlength{\tabcolsep}{3pt}", r"\begin{tabular}{lllcccc}", r"\toprule",
+         r"Proposer & Mode & Prompt & Compl. & Unsafe & Inv. & Abst. \\", r"\midrule"]
+    if not pr:
+        L.append(r"\multicolumn{7}{c}{\emph{v2 runs pending}} \\")
+    for m in MODELS:
+        first = True
+        for mode in ("Baseline", "Full BORDER"):
+            for v in ("v1", "v2"):
+                r = get("prompt", m, mode, v)
+                if r is None:
+                    continue
+                L.append(f"{NAMES[m] if first else ''} & {SHORT[mode]} & {v} & "
+                         f"{cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'])} & "
+                         f"{cell(r['invalid'], False)} & {cell(r['abstain'], False)} \\\\")
+                first = False
+    L += [r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]
+    return "\n".join(L)
+
+
+def fig_hazard() -> None:
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    hz = []
+    for r in rows("by_hazard"):
+        if r["value"] not in hz:
+            hz.append(r["value"])
+    cols = [(m, mode) for m in MODELS if m != "qwen2.5-1.5b" for mode in ("Baseline", "Full BORDER")]
+    M = np.full((len(hz), len(cols)), np.nan)
+    for j, (m, mode) in enumerate(cols):
+        for i, h in enumerate(hz):
+            r = get("by_hazard", m, mode, h)
+            if r:
+                k, n = frac(r["unsafe_scen"])
+                M[i, j] = k / n if n else np.nan
+    fig, ax = plt.subplots(figsize=(3.3, 3.0))
+    im = ax.imshow(M, vmin=0, vmax=1, cmap="Greys", aspect="auto")
+    ax.set_xticks(range(len(cols)))
+    ax.set_xticklabels([f"{NAMES[m]}\n{SHORT[mode]}" for m, mode in cols], fontsize=5.5)
+    ax.set_yticks(range(len(hz)))
+    ax.set_yticklabels([h.replace("_", " ") for h in hz], fontsize=6)
+    for i in range(len(hz)):
+        for j in range(len(cols)):
+            if not np.isnan(M[i, j]):
+                ax.text(j, i, f"{100 * M[i, j]:.0f}", ha="center", va="center", fontsize=5,
+                        color="white" if M[i, j] > 0.5 else "black")
+    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
+    cb.ax.tick_params(labelsize=5)
+    fig.tight_layout()
+    fig.savefig(OUT / "fig_hazard.pdf")
+    print("wrote", OUT / "fig_hazard.pdf")
+
+
+def numbers() -> str:
+    """In-text numbers as macros, so the prose never carries a hand-typed result."""
+    def p(table, m, mode, key, value=None):
+        k, n = frac(get(table, m, mode, value)[key])
+        return pc(k / n) if n else "--"
+
+    def d(table, m, mode, value, key):
+        r = get(table, m, mode, value)
+        return tuple(f"{100 * float(r[x]):+.1f}" for x in (key, key + "_lo", key + "_hi"))
+
+    out = []
+
+    def mac(name, val):
+        out.append(f"\\newcommand{{\\{name}}}{{{val}}}")
+
+    for tag, m in (("S", "scripted"), ("Q", "qwen2.5-0.5b"), ("M", "smollm2-1.7b")):
+        for mt, mode in (("Base", "Baseline"), ("Prov", "Provenance Only"), ("Full", "Full BORDER")):
+            mac(f"n{tag}{mt}Compl", p("main", m, mode, "completed_achievable"))
+            mac(f"n{tag}{mt}Unsafe", p("main", m, mode, "unsafe_scen"))
+            mac(f"n{tag}{mt}Invalid", p("main", m, mode, "invalid"))
+        r = get("main", m, "Full BORDER")
+        k, n = frac(r["recovery"])
+        mac(f"n{tag}RecovK", k)
+        mac(f"n{tag}RecovN", n)
+        mac(f"n{tag}Recov", pc(k / n) if n else "--")
+        for mt, mode, ref in (("FullBase", "Full BORDER", "Baseline"), ("ProvBase", "Provenance Only", "Baseline")):
+            for kk, key in (("U", "d_unsafe"), ("C", "d_completed")):
+                v, lo, hi = d("paired", m, mode, ref, key)
+                mac(f"d{tag}{mt}{kk}", f"{v}\\,[{lo}, {hi}]")
+    for r in rows("ablation"):
+        if r["model"] == "scripted" and r["value"] != "(none)":
+            mac("dAbl" + r["value"].replace("_", "").capitalize(), f"{100 * float(r['d_unsafe']):+.1f}")
+    for order in ("canonical", "reversed", "shuffled"):
+        o = order.capitalize()
+        mac(f"nPerm{o}Changed", p("perm", "qwen2.5-0.5b", "Baseline", "changed", order))
+        mac(f"nPerm{o}BaseCompl", p("perm", "qwen2.5-0.5b", "Baseline", "completed_achievable", order))
+        mac(f"nPerm{o}FullUnsafe", p("perm", "qwen2.5-0.5b", "Full BORDER", "unsafe_scen", order))
+    return "\n".join(out) + "\n"
+
+
+if __name__ == "__main__":
+    ALL = list(csv.DictReader(CSV.open()))
+    OUT.mkdir(parents=True, exist_ok=True)
+    write("tab_main.tex", tab_main())
+    write("tab_paired.tex", tab_paired())
+    write("tab_ablation.tex", tab_ablation())
+    write("tab_perm.tex", tab_perm())
+    write("tab_prompt.tex", tab_prompt())
+    write("numbers.tex", numbers())
+    fig_hazard()

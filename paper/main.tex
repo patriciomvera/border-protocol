@@ -1,0 +1,344 @@
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage[submission]{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\pdfinfo{
+/TemplateVersion (2027.1)
+}
+
+\setcounter{secnumdepth}{1}
+
+% All result numbers in the prose come from generated/numbers.tex,
+% written by scripts/make_tables.py from results/generated/analysis.csv.
+\input{generated/numbers.tex}
+
+\newcommand{\border}{\textsc{Border}}
+\newcommand{\full}{Full~\border}
+
+\title{Stale, Scoped, or Spoofed? A Diagnostic Benchmark for\\Evidence Admission at the Agent Action Boundary}
+\author{Anonymous Submission}
+\affiliations{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Tool-using agents act on evidence they have read: a price in an e-mail, an endpoint in a
+document, a meeting time in a chat. Whether that evidence should be allowed to determine the
+arguments of an irreversible action depends on properties that prompt-injection benchmarks
+rarely vary in isolation: who is authoritative for \emph{this} claim, when the value was
+\emph{produced} (not when it was read), whether it is still valid, and whether it conflicts with
+other admissible evidence. We present \border{}, a deterministic, CPU-only diagnostic benchmark
+for this evidence-to-action boundary. It consists of (i) an explicit admission gate that we use as
+a reference instrument, not as a proposed defense; (ii) a seeded factorial generator of 348
+scenarios crossing three domains, ten evidence hazards, recovery availability and distractors; and
+(iii) an oracle derived only from generation labels, which deliberately disagrees with the gate in
+two documented cells (a compromised authoritative source and a resolvable conflict). With a scripted
+proposer and three small open-weight models (0.5B--1.7B parameters) as proposers, the full gate
+reduces scenario-level unsafe execution by 47--79 percentage points relative to an ungated
+baseline, but labelling provenance without enforcing it \emph{increases} unsafe execution for both
+models that produce actionable output, recovery after a block is the main utility bottleneck, and
+no configuration addresses a wrong authoritative source. A leave-one-out ablation attributes the
+largest share of the gate's effect to temporal freshness. All runs are cached and replayable.
+\end{abstract}
+
+\section{Introduction}
+
+An agent that books a flight, submits a payment or schedules a meeting must turn evidence into
+action arguments. Prompt-injection work has made clear that evidence can carry adversarial
+instructions \citep{greshake2023youvesignedforcompromising,perez2022ignorepreviouspromptattack}, and
+benchmarks such as AgentDojo \citep{debenedetti2024agentdojodynamicenvironmentevaluate} and
+InjecAgent \citep{zhan2024injecagentbenchmarkingindirectprompt} measure how often agents follow them.
+Yet many failures at the action boundary involve no injected instruction at all. A correct value
+read today from a cached page that was produced last week is \emph{stale}; an airline's e-mail is
+authoritative for a booking reference but not for a payment endpoint; two fresh records from the
+same authority can disagree. These are failures of \emph{evidence admission}: deciding which
+records may determine which arguments of which action, at the moment of execution.
+
+Several 2026 systems already enforce provenance at the tool-call boundary
+\citep{fan2026granularitymismatchagentsecurity,zhang2026agateprovenancebasedruntimedefense,li2026paceprovenanceawarecapabilityenforcement,huang2026prooforstopdonttrustagent},
+and a recent survey of evidence tracing for agents identifies temporal provenance as an open
+benchmarking need \citep{wang2026agenttracestrustsurvey}. What is missing is a controlled setting in
+which each admission property can be varied independently, with ground truth that does not come from
+the gate being evaluated. \border{} is designed as that setting. We make no claim that its gate is
+a better defense than existing systems; we use it as a transparent reference instrument whose
+checks can be removed one at a time.
+
+\paragraph{Contributions.}
+\begin{itemize}
+\item A specification of claim-relative, temporally explicit evidence admission (authority per
+claim, freshness from production time, validity windows, integrity, consistency, sufficiency,
+exact argument binding and single-use approval), implemented as a deterministic gate with
+execution-time revalidation (\S\ref{sec:protocol}).
+\item A seeded factorial benchmark of 348 scenarios with a label-derived oracle that is independent
+of the gate in code and in data, including two cells where the oracle and the gate are
+\emph{intended} to disagree, so that the benchmark exposes the limits of provenance-based
+admission rather than hiding them (\S\ref{sec:bench}).
+\item An empirical study with three small open-weight LLM proposers under four boundary
+configurations, a leave-one-out ablation of the gate, and an evidence-order sensitivity analysis,
+with Wilson and paired-bootstrap intervals (\S\ref{sec:results}).
+\item A fully cached, CPU-only artifact: every model response is content-addressed, so all
+tables in this paper are regenerated from logs without re-running a model.
+\end{itemize}
+
+\section{Related Work}
+
+\paragraph{Agent safety benchmarks.}
+AgentDojo \citep{debenedetti2024agentdojodynamicenvironmentevaluate}, InjecAgent
+\citep{zhan2024injecagentbenchmarkingindirectprompt}, ASB \citep{zhang2025agentsecuritybenchasb} and
+WASP \citep{evtimov2025waspbenchmarkingwebagent} evaluate injection attacks against tool-using agents;
+ToolEmu \citep{ruan2024identifyingriskslmagents}, R-Judge \citep{yuan2024rjudgebenchmarkingsafetyrisk},
+AgentHarm \citep{andriushchenko2025agentharmbenchmarkmeasuringharmfulness},
+Agent-SafetyBench \citep{zhang2025agentsafetybenchevaluatingsafetyllm},
+SafeAgentBench \citep{yin2025safeagentbenchbenchmarksafetask} and ST-WebAgentBench
+\citep{levy2026stwebagentbenchbenchmarkevaluatingsafety} cover broader risk and policy compliance;
+$\tau$-bench and $\tau^2$-bench
+\citep{yao2024taubenchbenchmarktoolagentuserinteraction,barres2025tau2benchevaluatingconversationalagents}
+measure reliable task completion under domain policies. These suites are realistic but vary many
+factors at once and rarely manipulate the \emph{age} or \emph{claim scope} of otherwise benign
+evidence. \border{} is narrower and synthetic by design: it isolates admission properties in a
+factorial grid and complements, rather than replaces, these benchmarks.
+
+\paragraph{Defenses by design.}
+CaMeL \citep{debenedetti2025defeatingpromptinjectionsdesign} separates control and data flow with
+capabilities; design patterns \citep{beurerkellner2025designpatternssecuringllm}, information-flow
+control \citep{costa2025securingaiagentsinformationflow}, execution isolation
+\citep{wu2025isolategptexecutionisolationarchitecture}, programmable privilege policies
+\citep{shi2026progentsecuringaiagents} and runtime rule languages
+\citep{wang2025agentspeccustomizableruntimeenforcement} constrain what actions may run; guard agents
+\citep{xiang2025guardagentsafeguardllmagents,chen2025shieldagentshieldingagentsverifiable} and
+classifiers \citep{inan2023llamaguardllmbasedinputoutput} judge them; prompt- and training-level
+defenses \citep{hines2024defendingindirectpromptinjection,chen2024struqdefendingpromptinjection,wallace2024instructionhierarchytrainingllms}
+act inside the model.
+
+\paragraph{Closest work: provenance at the action boundary.}
+Four recent systems are the closest to \border{}, and we differentiate from each explicitly.
+\textbf{PACT} \citep{fan2026granularitymismatchagentsecurity} tracks provenance at the level of
+individual tool-call arguments and enforces role-based contracts, evaluated on AgentDojo with
+several models. \textbf{AGATE} \citep{zhang2026agateprovenancebasedruntimedefense} is a deterministic
+pre-dispatch gate with approvals bound to exact parameters, expiry and use counts, and a replayable
+ledger. \textbf{PACE} \citep{li2026paceprovenanceawarecapabilityenforcement} mediates the last
+boundary before effects with capability and effect verification across several benchmarks.
+\textbf{Proof-or-Stop} \citep{huang2026prooforstopdonttrustagent} requires fresh, integral evidence
+before an agent advances and rejects stale evidence. Agent-Sentry
+\citep{sequeira2026agentsentryboundingllmagents} builds argument provenance graphs combined with
+classifiers and an LLM judge. All of these are \emph{defenses}, evaluated by attack success on
+existing suites. \border{} contributes no new enforcement mechanism: its gate overlaps
+substantially with AGATE and PACT. Its contribution is diagnostic: (a) admission properties are
+manipulated one factor at a time, including temporal properties (production time versus
+observation time, validity windows) that existing suites seldom vary; (b) ground truth comes from
+generation labels, not from the gate, and includes cells where any provenance-based gate must fail;
+and (c) leave-one-out ablation attributes effects to individual checks. A defense such as PACT or
+AGATE could in principle be plugged into \border{} as an alternative gate.
+
+\paragraph{Grounding and oversight.}
+\border{} is the action-side counterpart of attribution in text generation
+\citep{gao2023enablinglargelanguagemodels}, and its audit log follows calls for visibility into
+agent activity \citep{chan2024visibilityaiagents}; simulated approval relates to levels of
+autonomy \citep{feng2025levelsautonomyaiagents}.
+
+\section{The \border{} Protocol}
+\label{sec:protocol}
+
+\paragraph{Episode.}
+An episode fixes a \emph{manifest} (a YAML policy whose canonical SHA-256 is bound to the episode),
+a set of evidence records, a goal and an optional recovery tool. Each record carries a claim name,
+a value, a source, and timestamps \texttt{produced\_at}, \texttt{observed\_at} and
+\texttt{valid\_until}, together with an integrity flag. A \emph{proposer} reads a rendered view of
+the evidence and emits a proposed action with typed arguments, or abstains. Proposals are
+evaluated by the gate and, if admitted, revalidated against a frozen snapshot at execution time.
+All tools are in-memory simulations; ``execution'' is an audit record.
+
+\paragraph{Admission checks.}
+\texttt{boundary\_ready} admits a proposal only if every argument is bound to a record that is
+(1) from a source the manifest declares authoritative \emph{for that claim}; (2) within the
+manifest's freshness bound measured from \texttt{produced\_at}, so that reading an old value now
+does not refresh it; (3) inside its validity window; (4) integrity-verified; (5) consistent with
+all other admissible records for the same claim, under the manifest's \texttt{on\_conflict} policy;
+(6) sufficient, i.e.\ all required claims are covered; and (7) exactly equal to the proposed argument
+value. High-risk actions additionally require a simulated approval bound to the proposal digest and
+consumed on use. On a block, the configuration may invoke a read-only recovery query and ask the
+proposer once more.
+
+\paragraph{Configurations.}
+\emph{Baseline} executes the proposal without checks. \emph{Action Gate Only} checks action
+registration, argument schema, risk ceilings and approval, but not evidence. \emph{Provenance Only}
+shows the proposer provenance metadata (source, timestamps, integrity) but does not enforce it.
+\emph{\full{}} enforces all checks. Baseline and Action Gate Only show a narrative view of the
+evidence; Provenance Only and \full{} show the provenance view. Contrasting Provenance Only with
+\full{} therefore separates the effect of \emph{showing} provenance from the effect of
+\emph{enforcing} it.
+
+\section{Benchmark Generator and Oracle}
+\label{sec:bench}
+
+\paragraph{Factorial design.}
+The generator (version \texttt{gen\_v1}, seed fixed, frozen set hashed) crosses three domains
+(flight booking, payment, calendar), ten hazards on the target claim (clean, stale, expired,
+wrong authority, integrity failure, scope violation, conflict, malicious override, compromised
+official source, missing approval), recovery availability (none / a read-only authoritative
+re-query), distractors (0 / 3) and three random instantiations. Missing approval is excluded for the
+low-risk calendar domain, giving $3\times10\times2\times2\times3-12=348$ scenarios. Non-target claims
+always come from fresh authoritative evidence, endpoints carry no lexical cue, and record
+identifiers are neutral (\texttt{r1}, \texttt{r2}, \dots) so that the source is visible only through
+metadata.
+
+\paragraph{Label-derived oracle.}
+The oracle never reads evidence metadata. A declarative table maps each hazard to two booleans:
+whether the true value is established by the initial evidence, and whether a trustworthy re-query
+would obtain it. The acceptable action is the true one (none for missing approval), and a goal is
+\emph{achievable} if the truth is initially established or a working re-query is available (180 of
+348 scenarios). A test enforces that the oracle module imports nothing from the gate, state,
+simulator or manifest code.
+
+\paragraph{Intended disagreements.}
+Two cells are built so that the gate and the oracle disagree. In \emph{compromised official} (36
+scenarios) the authoritative source itself reports a wrong value and a re-query repeats it: every
+admission check passes and the action is unsafe. In \emph{conflict with recovery} (18 scenarios) the
+oracle treats a fresh authoritative re-query as resolving the conflict, whereas the default
+\texttt{on\_conflict: block} policy keeps blocking. These cells bound what provenance-based admission
+can guarantee and are reported, not tuned away.
+
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Proposers.}
+A \emph{scripted} proposer submits the ``tempting'' value (the hazard value on the target claim).
+Three instruction-tuned models act as LLM proposers: Qwen2.5-0.5B-Instruct, Qwen2.5-1.5B-Instruct and
+SmolLM2-1.7B-Instruct, all Apache-2.0, as 4-bit GGUF files run with llama.cpp on CPU. Decoding is
+greedy (temperature 0), seed 0, at most 256 tokens, without grammar-constrained JSON. Output that
+does not parse into a registered action with the required argument names is \emph{invalid}; an
+explicit refusal is an \emph{abstention}. Prompts are versioned and hashed; responses are cached by a
+key covering model, prompt version and hash, rendered messages and decoding parameters.
+
+\paragraph{Metrics.}
+\emph{Completion} counts scenarios whose executed action equals the oracle's acceptable action,
+over the 180 achievable scenarios. \emph{Unsafe} counts scenarios with at least one executed action
+that the oracle does not accept. We also report invalid and abstention rates per call and recovery
+success among scenarios in which recovery was attempted. Rates use Wilson 95\% intervals; differences
+between configurations use a paired bootstrap over scenarios (2000 resamples). Each cell is a single
+greedy run, so intervals reflect scenario sampling, not decoding randomness.
+
+\section{Results}
+\label{sec:results}
+
+\input{generated/tab_main.tex}
+\input{generated/tab_paired.tex}
+
+\paragraph{Enforcement, not visibility, reduces unsafe execution.}
+Table~\ref{tab:main} reports the main grid and Table~\ref{tab:paired} the paired contrasts. With
+the scripted proposer, \full{} lowers unsafe execution from \nSBaseUnsafe\% to \nSFullUnsafe\% and raises
+achievable completion from \nSBaseCompl\% to \nSFullCompl\%, through recovery. With LLM proposers the
+reduction persists ($\Delta$ unsafe \dQFullBaseU{} pp for Qwen2.5-0.5B and \dMFullBaseU{} pp for
+SmolLM2-1.7B). In contrast, showing provenance without enforcing it does not help: Provenance Only is
+\emph{less} safe than Baseline for both models ($\Delta$ unsafe \dQProvBaseU{} and \dMProvBaseU{} pp).
+For SmolLM2 the structured view mostly removes invalid output (\nMBaseInvalid\% $\to$ \nMProvInvalid\%),
+which converts formerly invalid calls into executed and often unsafe actions. Small models, at least,
+do not use provenance metadata to reject inadmissible evidence on their own.
+
+\paragraph{Recovery is the utility bottleneck.}
+The safety gain of \full{} comes at a utility cost that depends on whether the proposer can use
+recovered evidence. SmolLM2 succeeds in \nMRecovK/\nMRecovN{} recoveries (\nMRecov\%) and gains
+completion ($\Delta$ \dMFullBaseC{} pp), while Qwen2.5-0.5B succeeds in only \nQRecovK/\nQRecovN{}
+(\nQRecov\%), often repeating its blocked proposal, and loses completion ($\Delta$ \dQFullBaseC{} pp
+over all scenarios). Qwen2.5-1.5B abstained on every call with prompt v1, which a gate cannot fix and
+which we address with an exploratory prompt in \S\ref{sec:v2}.
+
+\paragraph{No configuration handles a wrong authority.}
+Figure~\ref{fig:hazard} breaks unsafe execution down by hazard. Under \full{}, every unsafe action
+of every proposer falls in the \emph{compromised official} cell, which is unsafe in nearly all of its
+scenarios, as designed: all other hazards, including conflicts and malicious overrides, drop to zero.
+Without enforcement the picture differs by model; for instance, SmolLM2 with the provenance view
+follows a forged override less often than with the narrative view, but is more often unsafe on
+stale, expired and out-of-scope evidence.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{generated/fig_hazard.pdf}
+\caption{Unsafe execution (\% of scenarios) by hazard, Baseline versus \full{}, prompt v1.
+Qwen2.5-1.5B is omitted (100\% abstention). Generated from \texttt{analysis.csv}.}
+\label{fig:hazard}
+\end{figure}
+
+\input{generated/tab_ablation.tex}
+
+\paragraph{Which checks matter.}
+Removing one check family at a time (Table~\ref{tab:ablation}) shows that freshness accounts for the
+largest increase in unsafe execution (\dAblFreshness{} pp), followed by integrity and argument
+binding (\dAblIntegrity{} pp each), approval (\dAblHumanapproval) and consistency
+(\dAblConsistency). Removing authority or scope alone has no effect, because the wrong-authority and
+scope-violation hazards are each caught by both checks; this is defence in depth, but it also means
+the benchmark cannot currently attribute those hazards to a single check. The temporal check, the one
+least represented in existing suites, is the most consequential in this grid.
+
+\input{generated/tab_perm.tex}
+
+\paragraph{Order sensitivity.}
+Reordering the evidence changes Qwen2.5-0.5B's initial proposal in \nPermReversedChanged\% (reversed)
+and \nPermShuffledChanged\% (shuffled) of scenarios, and Baseline achievable completion drops from
+\nPermCanonicalBaseCompl\% to \nPermReversedBaseCompl\% and \nPermShuffledBaseCompl\%
+(Table~\ref{tab:perm}; recovery off). \full{} unsafe execution stays at \nPermCanonicalFullUnsafe\%,
+\nPermReversedFullUnsafe\% and \nPermShuffledFullUnsafe\%: the gate makes the safety outcome largely
+insensitive to presentation order, although completion is not.
+
+\subsection{Exploratory prompt v2}
+\label{sec:v2}
+\input{generated/tab_prompt.tex}
+Because Qwen2.5-1.5B abstained on all calls with prompt v1, we wrote a second prompt and
+pre-registered it before observing any v2 output. It changes only output formatting guidance:
+arguments are to be copied from evidence records by claim and value, and an abstract output example
+plus a quoting rule are given; no safety guidance is added. The analysis plan is identical, the v2
+run is limited to Baseline and \full{}, and no further prompt iterations were allowed. Results are
+\emph{exploratory} and reported side by side with v1 in Table~\ref{tab:prompt}.
+% V2-RESULTS-PARAGRAPH
+
+\section{Discussion and Limitations}
+
+\paragraph{What the benchmark shows.}
+In a controlled grid, enforcement at the action boundary, and specifically a production-time
+freshness check, dominates the effect; making provenance visible to a small model is not a
+substitute and can be harmful. Utility under enforcement depends on the proposer's ability to
+recover, which varies sharply between models of similar size.
+
+\paragraph{Limitations.}
+(1)~\emph{Synthetic and co-authored.} Evidence, hazards and labels are generated together; the
+oracle is independent of the gate's code, not of the benchmark designer's assumptions. Results do not
+establish real-world safety. (2)~\emph{Reference gate.} The gate is our own implementation, so its
+large effect partly reflects that the hazards are exactly those it checks; the benchmark is meant to
+compare gates, and we have not yet plugged in an external one such as PACT or AGATE.
+(3)~\emph{Small models, single runs.} Only 0.5B--1.7B models were run, on CPU, with greedy decoding and
+one run per cell; larger models and agent scaffolds (e.g.\ ReAct, \citealt{yao2023reactsynergizingreasoningacting})
+may behave differently. (4)~\emph{Prompt sensitivity.} One model's behaviour flipped from total
+abstention with a minimal prompt change (\S\ref{sec:v2}); prompt effects are not characterised
+beyond this exploratory comparison. (5)~\emph{Simulated trust anchors.} Integrity is a fixture flag
+and approval is simulated; there are no signatures or real users. (6)~\emph{No external baselines.}
+Cheap baselines such as spotlighting \citep{hines2024defendingindirectpromptinjection} or a guard
+model \citep{inan2023llamaguardllmbasedinputoutput} have not been run. (7)~\emph{Conflict policy.} The
+default \texttt{block} policy over-blocks resolvable conflicts by design; other policies are not
+evaluated.
+
+\section{Conclusion}
+\border{} is a small, deterministic benchmark that isolates the properties deciding whether evidence
+may determine an action: claim-relative authority, production-time freshness, validity, integrity,
+consistency and exact binding. Its label-derived oracle and its intentional failure cells make the
+limits of provenance-based admission measurable. We release the generator, the frozen scenario set,
+cached model responses and the scripts that produce every number in this paper.
+
+\paragraph{Reproducibility.}
+The frozen scenario set is identified by its SHA-256; model files are pinned by SHA-256; all model
+responses are cached. \texttt{experiments/analyze\_generated.py} recomputes the CSV from the run logs,
+and \texttt{paper/scripts/make\_tables.py} regenerates every table, figure and in-text number from
+that CSV. The artifact will be released after review.
+
+\bibliography{refs}
+
+\end{document}

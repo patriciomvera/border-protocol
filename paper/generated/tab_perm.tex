@@ -1,0 +1,19 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Evidence-order sensitivity, Qwen2.5-0.5B, replicate~0 (116 scenarios). \emph{Changed}: scenarios whose initial proposal differs from the canonical order. Recovery disabled, so \full{} completion is initial-only.}
+\label{tab:perm}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccc}
+\toprule
+Mode & Order & Changed & Compl. (ach.) & Unsafe \\
+\midrule
+Baseline & canonical & 0.0 & 45.0 & 65.5 \\
+ & reversed & 37.9 & 38.3 & 67.2 \\
+ & shuffled & 23.3 & 38.3 & 71.6 \\
+Full BORDER & canonical & 0.0 & 25.0 & 10.3 \\
+ & reversed & 31.0 & 23.3 & 8.6 \\
+ & shuffled & 20.7 & 26.7 & 9.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

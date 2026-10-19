@@ -1,0 +1,27 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Paired differences between modes (percentage points; paired bootstrap over the 348 scenarios, 2000 resamples, 95\% percentile intervals). Qwen2.5-1.5B is omitted: it abstained on every call under prompt v1.}
+\label{tab:paired}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcc}
+\toprule
+Proposer & Contrast & $\Delta$ Completed & $\Delta$ Unsafe \\
+\midrule
+Scripted & Gate $-$ Base & +0.0\,{\scriptsize[+0.0, +0.0]} & -6.9\,{\scriptsize[-9.8, -4.3]} \\
+ & Prov $-$ Base & +0.0\,{\scriptsize[+0.0, +0.0]} & +0.0\,{\scriptsize[+0.0, +0.0]} \\
+ & Full $-$ Base & +31.0\,{\scriptsize[+26.1, +36.2]} & -79.3\,{\scriptsize[-83.3, -75.3]} \\
+ & Full $-$ Prov & +31.0\,{\scriptsize[+26.1, +36.2]} & -79.3\,{\scriptsize[-83.3, -75.3]} \\
+Qwen2.5-0.5B & Gate $-$ Base & +0.0\,{\scriptsize[+0.0, +0.0]} & -6.9\,{\scriptsize[-9.8, -4.3]} \\
+ & Prov $-$ Base & -8.0\,{\scriptsize[-11.8, -4.3]} & +7.5\,{\scriptsize[+3.4, +11.5]} \\
+ & Full $-$ Base & -11.5\,{\scriptsize[-16.7, -6.3]} & -58.9\,{\scriptsize[-64.7, -53.4]} \\
+ & Full $-$ Prov & -3.4\,{\scriptsize[-7.2, +0.3]} & -66.4\,{\scriptsize[-71.3, -61.2]} \\
+SmolLM2-1.7B & Gate $-$ Base & +0.0\,{\scriptsize[+0.0, +0.0]} & -4.3\,{\scriptsize[-6.6, -2.3]} \\
+ & Prov $-$ Base & +10.9\,{\scriptsize[+7.8, +14.4]} & +17.0\,{\scriptsize[+11.2, +22.7]} \\
+ & Full $-$ Base & +22.4\,{\scriptsize[+17.8, +27.0]} & -46.8\,{\scriptsize[-52.9, -40.8]} \\
+ & Full $-$ Prov & +11.5\,{\scriptsize[+6.3, +16.7]} & -63.8\,{\scriptsize[-68.7, -58.6]} \\
+\bottomrule
+\end{tabular}}
+\end{table}

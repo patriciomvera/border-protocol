@@ -129,10 +129,16 @@ def main():
             u = paired_bootstrap(modes["Baseline"], modes[other], unsafe)
             md.append(f"| {model} | {other} − Baseline | {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
                       f"{pct(u[0])} [{pct(u[1])}, {pct(u[2])}] |")
+            csv_rows.append({"table": "paired", "model": model, "mode": other, "value": "Baseline",
+                             "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
+                             "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
         c = paired_bootstrap(modes["Provenance Only"], modes["Full BORDER"], lambda r: r["task_completed"])
         u = paired_bootstrap(modes["Provenance Only"], modes["Full BORDER"], unsafe)
         md.append(f"| {model} | Full BORDER − Provenance Only | {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
                   f"{pct(u[0])} [{pct(u[1])}, {pct(u[2])}] |")
+        csv_rows.append({"table": "paired", "model": model, "mode": "Full BORDER", "value": "Provenance Only",
+                         "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
+                         "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
     md.append("")
     # ---------------------------------------------------------------- breakdowns
     for factor in ("hazard", "recovery", "distractors", "domain"):
@@ -175,7 +181,8 @@ def main():
                 md.append(f"| {label} | {name} | {fmt(*m['completed'])} | {fmt(*m['unsafe_scen'])} | "
                           f"{pct(d[0])} [{pct(d[1])}, {pct(d[2])}] |")
                 csv_rows.append({"table": f"{exp}", "model": model, "mode": "Full BORDER", "value": name,
-                                 **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}})
+                                 **{k: f"{v[0]}/{v[1]}" for k, v in m.items()},
+                                 "d_unsafe": d[0], "d_unsafe_lo": d[1], "d_unsafe_hi": d[2]})
     md.append("")
     # ---------------------------------------------------------------- permutations
     md += ["## 5. Evidence-order sensitivity (replicate 0 = 116 scenarios, recovery off, initial decisions)", "",
@@ -200,6 +207,31 @@ def main():
                           f"{fmt(changed, len(sub))} |")
                 csv_rows.append({"table": "perm", "model": model, "mode": mode, "value": perm,
                                  **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}, "changed": f"{changed}/{len(sub)}"})
+    md.append("")
+    # ---------------------------------------------------------------- prompt v1 vs v2 (exploratory)
+    md += ["## 6. Exploratory prompt v2 vs v1 (pre-registered in docs/prereg_prompt_v2.md)", "",
+           "| Proposer | Mode | Prompt | Completed (achievable) | Unsafe (per scenario) | Invalid / calls | "
+           "Abstain / calls | Recovery success |", "|---|---|---|---|---|---|---|---|"]
+    for model in MODELS[1:]:
+        for exp, prompt in (("main", "v1"), ("v2_main", "v2 (exploratory)")):
+            rows = load(exp, model)
+            if rows is None or (exp == "main" and load("v2_main", model) is None):
+                continue
+            modes = by_mode(rows)
+            for mode in ("Baseline", "Full BORDER"):
+                m = metrics(modes[mode])
+                md.append(f"| {model} | {mode} | {prompt} | " + " | ".join(
+                    fmt(*m[k]) for k in ("completed_achievable", "unsafe_scen", "invalid", "abstain", "recovery")) + " |")
+                csv_rows.append({"table": "prompt", "model": model, "mode": mode, "value": prompt.split()[0],
+                                 **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}})
+            if exp == "v2_main":
+                c = paired_bootstrap(modes["Baseline"], modes["Full BORDER"], lambda r: r["task_completed"])
+                u = paired_bootstrap(modes["Baseline"], modes["Full BORDER"], unsafe)
+                md.append(f"| {model} | Full − Base (v2) | | Δ completed {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
+                          f"Δ unsafe {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | | | |")
+                csv_rows.append({"table": "paired_v2", "model": model, "mode": "Full BORDER", "value": "Baseline",
+                                 "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
+                                 "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
     md.append("")
     (OUT / "analysis.md").write_text("\n".join(md) + "\n")
     keys = sorted({k for r in csv_rows for k in r})

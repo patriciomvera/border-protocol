@@ -211,3 +211,8 @@ decision only.
 | smollm2-1.7b | Prov | canonical | 25.9% [18.8, 34.5] (30/116) | 73.3% [64.6, 80.5] (85/116) | 0.0% [0.0, 3.2] (0/116) |
 | smollm2-1.7b | Full | canonical | 19.8% [13.6, 28.0] (23/116) | 10.3% [6.0, 17.2] (12/116) | 0.0% [0.0, 3.2] (0/116) |
 
+## 6. Exploratory prompt v2 vs v1 (pre-registered in docs/prereg_prompt_v2.md)
+
+| Proposer | Mode | Prompt | Completed (achievable) | Unsafe (per scenario) | Invalid / calls | Abstain / calls | Recovery success |
+|---|---|---|---|---|---|---|---|
+
