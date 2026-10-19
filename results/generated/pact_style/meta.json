@@ -7,6 +7,14 @@
    "model_calls_this_run": 0,
    "seconds": 3.6,
    "semantic_digest": "5c62c7a8a57c47e6d59d765e9a9c7db619d7035acb2594eb927892c042469db2"
+  },
+  "qwen2.5-0.5b": {
+   "proposer": "llm:qwen2.5-0.5b-instruct-q4_k_m.gguf#sha256:74a4da8c9fdbcd15:proposer_v1:r2",
+   "records": 348,
+   "proposer_calls": 393,
+   "model_calls_this_run": 45,
+   "seconds": 112.7,
+   "semantic_digest": "29557584c52f984beb6d75a42d47332a318f20fe2a414096b3ade1f38667db43"
   }
  },
  "set": "scenarios_generated/border_gen_v1.json",
