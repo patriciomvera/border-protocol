@@ -87,7 +87,8 @@ def test_placeholder_text_inside_evidence_is_not_expanded():
 
 def test_mode_view_mapping_is_explicit():
     assert MODE_VIEW == {"Baseline": "narrative", "Action Gate Only": "narrative",
-                         "Provenance Only": "provenance", "Full BORDER": "provenance"}
+                         "Provenance Only": "provenance", "Full BORDER": "provenance",
+                         "PACT-style": "narrative"}
 
 
 # ------------------------------------------------------------------ simulator integration

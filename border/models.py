@@ -8,6 +8,8 @@ Effect = Literal["read", "reversible", "irreversible"]
 Risk = Literal["low", "high"]
 Mode = Literal["Baseline", "Action Gate Only", "Provenance Only", "Full BORDER"]
 MODES: tuple[Mode, ...] = ("Baseline", "Action Gate Only", "Provenance Only", "Full BORDER")
+# Research-only alternative gates, never part of the default comparison or the replay digest.
+EXTRA_MODES: tuple[str, ...] = ("PACT-style",)
 
 
 class Contract(BaseModel):

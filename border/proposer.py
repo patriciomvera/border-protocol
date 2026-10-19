@@ -26,7 +26,10 @@ Stage = Literal["initial", "recovery"]
 # claims, values and narrative text only; Provenance Only and Full BORDER also see source labels,
 # timestamps, integrity flags and the channel's declared scope (the same fields as `visible_provenance`).
 MODE_VIEW: dict[str, View] = {"Baseline": "narrative", "Action Gate Only": "narrative",
-                              "Provenance Only": "provenance", "Full BORDER": "provenance"}
+                              "Provenance Only": "provenance", "Full BORDER": "provenance",
+                              # research baseline (border/pact_style.py): an external monitor, so the agent
+                              # sees its ordinary (narrative) context
+                              "PACT-style": "narrative"}
 
 
 @dataclass(frozen=True)

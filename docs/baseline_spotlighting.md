@@ -1,6 +1,6 @@
 # External baseline: spotlighting via datamarking (declared before any output)
 
-Written 2026-10-18, about 22:15 UTC-3, before running any `proposer_v1_dm` call.
+Written 2026-10-18, about 21:52 UTC-3, before running any `proposer_v1_dm` call.
 
 ## Source
 Hines et al., *Defending Against Indirect Prompt Injection Attacks With Spotlighting*, arXiv:2403.14720.

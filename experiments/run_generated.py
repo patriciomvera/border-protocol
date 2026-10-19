@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 
 from border.gate import ABLATIONS  # noqa: E402
 from border.generator import load_set, permute  # noqa: E402
-from border.models import MODES  # noqa: E402
+from border.models import EXTRA_MODES, MODES  # noqa: E402
 from border.proposer import (RENDER_VERSION, LLMProposer, LlamaCppBackend, ResponseCache,  # noqa: E402
                              _file_sha256)
 from border.simulator import compare, load_manifest_text, semantic_result  # noqa: E402
@@ -74,7 +74,7 @@ def main():
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--prompt-version", default="proposer_v1")
-    ap.add_argument("--modes", nargs="+", default=list(MODES), choices=list(MODES))
+    ap.add_argument("--modes", nargs="+", default=list(MODES), choices=list(MODES) + list(EXTRA_MODES))
     args = ap.parse_args()
     items, scenarios = load_set(args.set)
     set_sha = json.loads(args.set.read_text())["sha256"]

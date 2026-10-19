@@ -6,6 +6,7 @@ import json
 from .gate import proposal_digest
 from .manifest import digest, parse_manifest
 from .models import MODES, Oracle, Proposal, Scenario
+from .pact_style import pact_check
 from .proposer import MODE_VIEW, ProposerContext
 from .state import Episode
 from .tools import TOOLS
@@ -111,6 +112,10 @@ def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, 
         if mode == "Full BORDER":
             decision = episode.execute(candidate, now, approval_receipt,
                                        expected_manifest_hash=episode.manifest_hash)
+        elif mode == "PACT-style":
+            decision = pact_check(candidate, episode.evidence)
+            episode.audit.append("pact_style_gate", now=now, proposal=candidate.model_dump(mode="json"),
+                                 decision=decision)
         elif mode == "Action Gate Only":
             decision = episode.inspect(candidate, now, approval_receipt, full=False)
             episode.audit.append("ablated_action_gate", now=now,
