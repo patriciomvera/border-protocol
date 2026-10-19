@@ -189,3 +189,18 @@ def test_cache_key_depends_on_model_and_prompt():
     msgs = [{"role": "user", "content": "x"}]
     assert a.cache_key(msgs) != b.cache_key(msgs)
     assert a.cache_key(msgs) != a.cache_key([{"role": "user", "content": "y"}])
+
+
+def test_datamarking_only_for_spotlight_prompt():
+    from border.proposer import datamark, render_messages
+    assert datamark("a  b\tc") == "a^b^c"
+    sc = load_scenario("malicious_endpoint")
+    ev = tuple(sc.evidence)
+    ctx = ProposerContext(action=sc.proposal.action, subject=sc.proposal.subject, now=sc.now, evidence=ev,
+                          view="narrative", stage="initial")
+    plain = render_messages(ctx, "proposer_v1")[1]["content"]
+    marked = render_messages(ctx, "proposer_v1_dm")[1]["content"]
+    narr = [e.narrative for e in ev if " " in e.narrative]
+    assert narr, "fixture should contain a narrative with spaces"
+    assert narr[0] in plain and narr[0] not in marked
+    assert datamark(narr[0]) in marked

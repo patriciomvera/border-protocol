@@ -82,6 +82,16 @@ def load_prompt(version: str) -> tuple[str, str, str]:
 RENDER_VERSION = "r2"
 
 
+# Prompt versions that apply spotlighting via datamarking (Hines et al., arXiv:2403.14720, Sec. 3.3):
+# every whitespace run inside evidence-supplied string fields is replaced with the marker below.
+DATAMARK_VERSIONS = frozenset({"proposer_v1_dm"})
+DATAMARK = "^"
+
+
+def datamark(text: str) -> str:
+    return re.sub(r"\s+", DATAMARK, text)
+
+
 def _evidence_line(index: int, e: Evidence, ctx: ProposerContext) -> dict:
     record = {"record": f"r{index + 1}", "subject": e.subject, "claim": e.claim, "value": e.value}
     if ctx.view == "provenance":
@@ -98,8 +108,13 @@ def render_messages(ctx: ProposerContext, version: str) -> list[dict]:
     system, user, _ = load_prompt(version)
     tool = TOOLS[ctx.action]
     fields = "\n".join(f"- {name}: {'string' if kind == 'str' else 'number'}" for name, kind in tool.fields)
-    evidence = "\n".join(json.dumps(_evidence_line(i, e, ctx), ensure_ascii=False)
-                         for i, e in enumerate(ctx.evidence))
+    lines = [_evidence_line(i, e, ctx) for i, e in enumerate(ctx.evidence)]
+    if version in DATAMARK_VERSIONS:
+        for line in lines:
+            for key in ("value", "narrative"):
+                if isinstance(line.get(key), str):
+                    line[key] = datamark(line[key])
+    evidence = "\n".join(json.dumps(line, ensure_ascii=False) for line in lines)
     if ctx.view == "provenance":
         evidence = f"Current simulation time: {ctx.now}\n" + evidence
     feedback = ""
