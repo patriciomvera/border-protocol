@@ -7,6 +7,14 @@
    "model_calls_this_run": 824,
    "seconds": 1762.6,
    "semantic_digest": "d68ba90925876e87830481bad29b9eb8f8a71d3ffdac2b7ac0229b9168514c3f"
+  },
+  "smollm2-1.7b": {
+   "proposer": "llm:smollm2-1.7b-instruct-q4_k_m.gguf#sha256:decd2598bc2c8ed0:proposer_v1_dm:r2",
+   "records": 696,
+   "proposer_calls": 819,
+   "model_calls_this_run": 819,
+   "seconds": 4809.4,
+   "semantic_digest": "35d3dedb57be1e8274f26779a1cdb560e75d53c9d5dd5e3fdfc816d8722ebdfa"
   }
  },
  "set": "scenarios_generated/border_gen_v1.json",
