@@ -188,7 +188,6 @@ def tab_prompt() -> str:
     if not pr:
         L.append(r"\multicolumn{7}{c}{\emph{v2 runs pending}} \\")
     for m in MODELS:
-        first = True
         for mode in ("Baseline", "Full BORDER"):
             for v in ("v1", "v2"):
                 r = get("prompt", m, mode, v)
@@ -197,7 +196,6 @@ def tab_prompt() -> str:
                 L.append(f"{SHORT[mode]} & {v} & "
                          f"{cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'])} & "
                          f"{cell(r['invalid'], False)} & {cell(r['abstain'], False)} \\\\")
-                first = False
     if pr and not any(r["model"] == "qwen2.5-0.5b" for r in pr):
         L.append(r"\midrule")
         L.append(r"\multicolumn{6}{l}{\emph{Qwen2.5-0.5B v2: not run (criterion unmet).}} \\")

@@ -40,9 +40,20 @@ No token savings, general security effectiveness, or production-readiness claim 
 - Visual browser layout or screenshots. Installed Chromium could not create the
   required Unix socket in this execution environment. The supported cloud browser
   independently blocked the loopback preview. No visual pass is claimed.
-- Hugging Face build, public hosting, GitHub push, CI, or deployment. The repository
-  has the Gradio Spaces configuration but has not been published.
+- Hugging Face build, public hosting, GitHub push, CI, or deployment, as of the 2026-10-05
+  verification run. See the publication update below.
 - Real service APIs, real transactions, real user approval authentication, cryptographic
   source authenticity, or resistance to hostile code inside the Python process.
 
-A software license remains to be chosen before publication.
+A software license remains to be chosen before publication. *(Superseded: see the update below.)*
+
+## Publication update — 2026-12-11
+
+- The code is published under the **MIT License** (see `LICENSE`), copyright Patricio Vera.
+- GitHub: https://github.com/patriciomvera/border-protocol (public).
+- Hugging Face Space (Boundary Lab v0.1, the 11-scenario demo): https://huggingface.co/spaces/MrPatoVera/border-protocol
+- `results/verification.json` now reads `"published": true` and `"license": "MIT"`. Its `semantic_suite_sha256`
+  and the test counts above describe the 2026-10-05 run and are unchanged.
+- The branch `paper/draft` adds the 348-scenario benchmark and more tests; its status is recorded in the root
+  `README.md`. This file records only the original v0.1 verification.
+- CI is still not configured. The visual browser check is still not claimed.

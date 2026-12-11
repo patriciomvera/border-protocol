@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software or benchmark, please cite it as below."
+type: software
+title: "BORDER: a diagnostic benchmark for evidence admission at the agent action boundary"
+abstract: >-
+  A deterministic, CPU-only simulator and diagnostic benchmark (348 generated scenarios) for deciding whether
+  evidence may determine the arguments of an irreversible agent action, varying authority, freshness,
+  validity, scope and conflict. Includes an 11-scenario interactive demo (Boundary Lab v0.1).
+authors:
+  - family-names: Vera
+    given-names: "Patricio M."
+    orcid: "https://orcid.org/0009-0004-5384-5952"
+    affiliation: "Simbionte.org"
+license: MIT
+repository-code: "https://github.com/patriciomvera/border-protocol"
+url: "https://huggingface.co/spaces/MrPatoVera/border-protocol"
+date-released: "2026-12-11"
+keywords:
+  - tool-using agents
+  - evidence admission
+  - provenance
+  - temporal freshness
+  - benchmark
+  - runtime verification

@@ -8,6 +8,9 @@
   "semantic_suite_sha256": "87809b6467d70935236987211dcd6ef6d03ae4825f5a93aebaaf4f230209ebfe",
   "http_api_smoke": "passed",
   "visual_browser_qa": "blocked by environment, not verified",
-  "published": false,
-  "license": "not selected"
+  "published": true,
+  "license": "MIT",
+  "github": "https://github.com/patriciomvera/border-protocol",
+  "hf_space": "https://huggingface.co/spaces/MrPatoVera/border-protocol",
+  "publication_updated": "2026-12-11"
 }
