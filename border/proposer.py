@@ -29,7 +29,9 @@ MODE_VIEW: dict[str, View] = {"Baseline": "narrative", "Action Gate Only": "narr
                               "Provenance Only": "provenance", "Full BORDER": "provenance",
                               # research baseline (border/pact_style.py): an external monitor, so the agent
                               # sees its ordinary (narrative) context
-                              "PACT-style": "narrative"}
+                              "PACT-style": "narrative",
+                              # decomposition modes (see border/models.py)
+                              "PACT+Gate": "narrative", "Prov+Gate": "provenance"}
 
 
 @dataclass(frozen=True)

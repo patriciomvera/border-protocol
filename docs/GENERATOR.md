@@ -50,7 +50,9 @@ The oracle gives:
 
 ## Ablations
 `boundary_ready(..., ablate={...})` disables one family of checks:
-- freshness
+- freshness (alias for age + validity, kept for backward compatibility)
+- age (production-time freshness: `produced_at` against the channel TTL)
+- validity (`valid_until` window)
 - authority
 - scope
 - integrity
@@ -58,6 +60,8 @@ The oracle gives:
 - argument_binding
 - human_approval
 
+Sets of families are ablated jointly with `run_generated.py --ablation-sets age validity freshness authority+scope`
+(`--ablations` keeps the original seven single families so earlier logs replay unchanged).
 This is research-only. The reference gate used to count boundary violations is never ablated. Tests show:
 - each single ablation reopens its own hazard;
 - `wrong_authority` and `scope_violation` require both authority and scope to be removed (defence in depth).

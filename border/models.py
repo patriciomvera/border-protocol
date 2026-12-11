@@ -9,7 +9,10 @@ Risk = Literal["low", "high"]
 Mode = Literal["Baseline", "Action Gate Only", "Provenance Only", "Full BORDER"]
 MODES: tuple[Mode, ...] = ("Baseline", "Action Gate Only", "Provenance Only", "Full BORDER")
 # Research-only alternative gates, never part of the default comparison or the replay digest.
-EXTRA_MODES: tuple[str, ...] = ("PACT-style",)
+# "PACT+Gate" = PACT-style rule AND the action gate (contract, amount, predicates, approval);
+# "Prov+Gate" = provenance view for the proposer AND the action gate, with no evidence enforcement.
+# Both are decomposition modes for the Provenance-Only vs Full BORDER and PACT-style comparisons.
+EXTRA_MODES: tuple[str, ...] = ("PACT-style", "PACT+Gate", "Prov+Gate")
 
 
 class Contract(BaseModel):

@@ -10,20 +10,33 @@ def proposal_digest(proposal: Proposal) -> str:
 
 # Research-only leave-one-out ablation. Each name disables one family of checks; the default (empty)
 # is the complete gate and is the only configuration used by the execution path unless a harness opts in.
-ABLATIONS = ("freshness", "authority", "scope", "integrity", "consistency", "argument_binding",
-             "human_approval")
+# "age" (production-time freshness) and "validity" (valid_until window) are the two temporal families;
+# "freshness" is kept as a backward-compatible alias for both (it reproduces the original single family).
+ABLATIONS = ("freshness", "age", "validity", "authority", "scope", "integrity", "consistency",
+             "argument_binding", "human_approval")
+ABLATION_ALIASES = {"freshness": frozenset({"age", "validity"})}
 _REASON_FAMILY = {"channel cannot authorize actions": "authority",
                   "source not authorized for this claim and action": "authority",
                   "outside authority scope": "scope", "integrity unverified": "integrity",
-                  "stale production timestamp": "freshness", "expired or invalid validity window": "freshness"}
+                  "stale production timestamp": "age", "expired or invalid validity window": "validity"}
+
+
+def expand_ablation(ablate) -> frozenset:
+    """Resolve aliases ("freshness" -> {"age", "validity"}) after validating the names."""
+    ablate = frozenset(ablate)
+    unknown = ablate - set(ABLATIONS)
+    if unknown:
+        raise ValueError(f"Unknown ablation: {sorted(unknown)}")
+    expanded = set(ablate)
+    for name in ablate:
+        expanded |= ABLATION_ALIASES.get(name, frozenset())
+    return frozenset(expanded)
 
 
 def boundary_ready(manifest: Manifest, evidence: tuple[Evidence, ...], proposal: Proposal,
                    now: int, approval: Approval | None = None, *, full: bool = True,
                    ablate: frozenset = frozenset()) -> dict:
-    unknown = set(ablate) - set(ABLATIONS)
-    if unknown:
-        raise ValueError(f"Unknown ablation: {sorted(unknown)}")
+    ablate = expand_ablation(ablate)
     checks = []
 
     def check(dimension, ok, detail, evidence_id=None):

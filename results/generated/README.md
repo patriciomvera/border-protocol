@@ -16,5 +16,13 @@
 | perm_reversed / perm_shuffled | – | done | – | – |
 | v2_main (exploratory prompt v2, Baseline + Full BORDER, recovery on; `docs/prereg_prompt_v2.md`) | – | see `analysis.md` §6 | see `analysis.md` §6 | – |
 
+Phase 1 additions (arXiv-2027 branch; all replayed from the cached responses, 0 model calls):
+
+| Experiment | scripted | qwen2.5-0.5b | qwen2.5-1.5b | smollm2-1.7b |
+|---|---|---|---|---|
+| ablation_split (age, validity, freshness, authority+scope; recovery on) | done | – | – | – |
+| ablation_norec_split (same sets, initial decisions) | done | done | done | done |
+| decomp (Prov+Gate and PACT+Gate decomposition modes; recovery on) | done | done | done | done |
+
 Qwen2.5-1.5B abstains on every prompt in the main run (348 × 4), almost always claiming that "the user
 request is incomplete". This is a negative result about the proposer_v1 prompt and model, not a gate effect.

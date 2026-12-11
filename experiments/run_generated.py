@@ -31,6 +31,9 @@ from border.simulator import compare, load_manifest_text, semantic_result  # noq
 from border.manifest import digest  # noqa: E402
 
 OUT = ROOT / "results" / "generated"
+# --ablations keeps the original seven single-family configurations (so its logs and digests replay
+# unchanged); the two temporal sub-families are run explicitly with --ablation-sets age validity.
+SPLIT_FAMILIES = frozenset({"age", "validity"})
 
 
 class _CacheOnlyBackend:
@@ -71,6 +74,9 @@ def main():
     ap.add_argument("--replicates", type=int, nargs="*", help="restrict to these replicate indices")
     ap.add_argument("--no-recovery", action="store_true")
     ap.add_argument("--ablations", action="store_true", help="Full BORDER with each single check family removed")
+    ap.add_argument("--ablation-sets", nargs="+", default=None, metavar="A[+B...]",
+                    help="Full BORDER with the intact gate plus these check-family sets removed, "
+                         "e.g. age validity freshness authority+scope")
     ap.add_argument("--threads", type=int, default=6)
     ap.add_argument("--offline", action="store_true")
     ap.add_argument("--prompt-version", default="proposer_v1")
@@ -84,14 +90,20 @@ def main():
              if args.replicates is None or i["labels"]["replicate"] in args.replicates]
     config = yaml.safe_load(args.config.read_text())["models"]
     manifest_text = args.manifest.read_text() if args.manifest else load_manifest_text()
-    configs = ([("Full BORDER", frozenset())] + [("Full BORDER", frozenset({a})) for a in ABLATIONS]
-               if args.ablations else [(tuple(args.modes), frozenset())])
+    if args.ablation_sets:
+        configs = [("Full BORDER", frozenset())] + [("Full BORDER", frozenset(x.split("+")))
+                                                    for x in args.ablation_sets]
+    elif args.ablations:
+        configs = [("Full BORDER", frozenset())] + [("Full BORDER", frozenset({a})) for a in ABLATIONS
+                                                        if a not in SPLIT_FAMILIES]
+    else:
+        configs = [(tuple(args.modes), frozenset())]
     exp_dir = OUT / args.exp
     exp_dir.mkdir(parents=True, exist_ok=True)
     meta_path = exp_dir / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"runs": {}}
     meta.update(set=str(args.set.relative_to(ROOT)), set_sha256=set_sha, perm=args.perm,
-                replicates=args.replicates, recovery=not args.no_recovery, ablations=args.ablations,
+                replicates=args.replicates, recovery=not args.no_recovery, ablations=args.ablations or bool(args.ablation_sets),
                 scenarios=len(pairs), render_version=RENDER_VERSION, prompt_version=args.prompt_version, grammar=args.grammar,
                 manifest=str(args.manifest.relative_to(ROOT)) if args.manifest else "boundary_manifest.yaml",
                 modes=list(args.modes),

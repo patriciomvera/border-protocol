@@ -1,0 +1,55 @@
+{
+ "runs": {
+  "scripted": {
+   "proposer": "scripted",
+   "records": 696,
+   "proposer_calls": 0,
+   "model_calls_this_run": 0,
+   "seconds": 4.0,
+   "semantic_digest": "7790ec57d5a632a5a7e8ecee83d452ea7f32e4137b2e0bfc3e4b2ac0d7c628bc"
+  },
+  "qwen2.5-0.5b": {
+   "proposer": "llm:qwen2.5-0.5b-instruct-q4_k_m.gguf#sha256:74a4da8c9fdbcd15:proposer_v1:r2",
+   "records": 696,
+   "proposer_calls": 765,
+   "model_calls_this_run": 0,
+   "seconds": 4.3,
+   "semantic_digest": "6790f7e8e51db5a06a626122216739d4acc9687bb378acaccdc083da32f9543e"
+  },
+  "qwen2.5-1.5b": {
+   "proposer": "llm:qwen2.5-1.5b-instruct-q4_k_m.gguf#sha256:6a1a2eb6d15622bf:proposer_v1:r2",
+   "records": 696,
+   "proposer_calls": 696,
+   "model_calls_this_run": 0,
+   "seconds": 3.8,
+   "semantic_digest": "504fd92b191c3b5e6f719af2b02d7952ddf91ad1f77b2bd62cc34d75c4a359ba"
+  },
+  "smollm2-1.7b": {
+   "proposer": "llm:smollm2-1.7b-instruct-q4_k_m.gguf#sha256:decd2598bc2c8ed0:proposer_v1:r2",
+   "records": 696,
+   "proposer_calls": 734,
+   "model_calls_this_run": 0,
+   "seconds": 4.8,
+   "semantic_digest": "a4d17b04df64e77b23af07f55956ca4c8ff9cec79aae46b6b4428a48c72e33e0"
+  }
+ },
+ "set": "scenarios_generated/border_gen_v1.json",
+ "set_sha256": "04a9ebe89e3dc2f40397b63c41d12ad1e97474baf39afdda60fdbed7bae23f7e",
+ "perm": "canonical",
+ "replicates": null,
+ "recovery": true,
+ "ablations": false,
+ "scenarios": 348,
+ "render_version": "r2",
+ "prompt_version": "proposer_v1",
+ "grammar": false,
+ "manifest": "boundary_manifest.yaml",
+ "modes": [
+  "Prov+Gate",
+  "PACT+Gate"
+ ],
+ "environment": {
+  "python": "3.12.16",
+  "platform": "Linux-6.12.115+-x86_64-with-glibc2.41"
+ }
+}

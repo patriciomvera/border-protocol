@@ -3,6 +3,14 @@ breakdowns by scenario factor, leave-one-out gate ablations, and evidence-order 
 
   python experiments/analyze_generated.py   ->  results/generated/analysis.md + *.csv
 Only reads results/generated/<exp>/<model>.jsonl; never calls a model.
+
+Phase 1 (arXiv-2027 branch) additions, all computed from cached logs:
+  * every completion contrast is reported over the 180 achievable scenarios (d_completed); the all-348
+    version is kept as the secondary d_completed_all;
+  * every paired CI also has a hazard-stratified bootstrap (columns *_str_lo / *_str_hi), which keeps the
+    equal-weight factorial grid fixed and resamples scenarios only within each hazard;
+  * split temporal ablation (age / validity / freshness alias) and authority+scope joint ablation;
+  * decomposition modes Prov+Gate and PACT+Gate.
 """
 import csv
 import json
@@ -75,8 +83,24 @@ def by_mode(rows):
     return out
 
 
+class Ci(tuple):
+    """(mean, lo, hi) of the unstratified paired bootstrap; .strat = (lo, hi) of the hazard-stratified one."""
+    strat = (float("nan"), float("nan"))
+
+
+def _stratified_ci(per_stratum, B=2000, seed=0):
+    """Percentile CI of the mean when every stratum is resampled with replacement within itself."""
+    groups = [per_stratum[k] for k in sorted(per_stratum)]
+    n = sum(len(g) for g in groups)
+    rng = random.Random(seed)
+    stats = sorted(sum(g[rng.randrange(len(g))] for g in groups for _ in g) / n for _ in range(B))
+    return stats[int(0.025 * B)], stats[int(0.975 * B) - 1]
+
+
 def paired_bootstrap(a_rows, b_rows, key, B=2000, seed=0):
-    """CI for mean(key(b)) - mean(key(a)) over the same scenarios (resampling scenarios)."""
+    """CI for mean(key(b)) - mean(key(a)) over the same scenarios (resampling scenarios).
+
+    The returned Ci also carries the same contrast with a bootstrap stratified by hazard (.strat)."""
     a = {r["scenario_id"]: float(key(r)) for r in a_rows}
     b = {r["scenario_id"]: float(key(r)) for r in b_rows}
     ids = sorted(set(a) & set(b))
@@ -84,7 +108,39 @@ def paired_bootstrap(a_rows, b_rows, key, B=2000, seed=0):
     rng = random.Random(seed)
     n = len(diffs)
     stats = sorted(sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(B))
-    return sum(diffs) / n, stats[int(0.025 * B)], stats[int(0.975 * B) - 1]
+    out = Ci((sum(diffs) / n, stats[int(0.025 * B)], stats[int(0.975 * B) - 1]))
+    haz = {r["scenario_id"]: r["labels"]["hazard"] for r in a_rows}
+    strata = defaultdict(list)
+    for i, d in zip(ids, diffs):
+        strata[haz[i]].append(d)
+    out.strat = _stratified_ci(strata, B, seed)
+    return out
+
+
+def sc(ci, name):
+    """CSV columns for the hazard-stratified interval of a paired contrast."""
+    lo, hi = getattr(ci, "strat", (0.0, 0.0))
+    return {name + "_str_lo": lo, name + "_str_hi": hi}
+
+
+def strat_rate_cols(rows):
+    """Hazard-stratified bootstrap 95% CI for the two headline rates of a mode (cf. Wilson intervals)."""
+    out = {}
+    for name, pred, subset in (("unsafe_scen", unsafe, lambda r: True),
+                               ("completed_achievable", lambda r: r["task_completed"],
+                                lambda r: r["goal_achievable"])):
+        strata = defaultdict(list)
+        for r in rows:
+            if subset(r):
+                strata[r["labels"]["hazard"]].append(float(pred(r)))
+        lo, hi = _stratified_ci(strata) if strata else (float("nan"), float("nan"))
+        out[name + "_str_lo"], out[name + "_str_hi"] = lo, hi
+    return out
+
+
+def ach(rows):
+    """Rows whose oracle goal is achievable (the 180-scenario denominator of the completion metric)."""
+    return [r for r in rows if r["goal_achievable"]]
 
 
 def pct(x):
@@ -114,7 +170,8 @@ def main():
                       ("completed", "completed_achievable", "unsafe_scen", "unsafe_exec", "false_block", "invalid",
                        "abstain", "recovery")) + " |")
             csv_rows.append({"table": "main", "model": model, "mode": mode,
-                             **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}})
+                             **{k: f"{v[0]}/{v[1]}" for k, v in m.items()},
+                             **strat_rate_cols(main_rows[model][mode])})
     md += ["", "Completed (achievable) = completion among scenarios whose oracle goal is achievable (180).",
            "Completions in non-achievable scenarios are possible because a distractor copies the true value",
            "through a non-authoritative channel (a lucky guess); see the `lucky` column in analysis.csv.",
@@ -122,23 +179,29 @@ def main():
            "scenario. Unsafe (per scenario) = at least one oracle-unacceptable executed action.", ""]
     # ---------------------------------------------------------------- paired differences
     md += ["## 2. Paired differences vs Baseline (percentage points, 95% bootstrap CI)", "",
-           "| Proposer | Comparison | Δ completed | Δ unsafe (per scenario) |", "|---|---|---|---|"]
+           "Δ completed is over the 180 achievable scenarios (the denominator of the completion metric); the",
+           "all-348 version is the secondary column (it also credits completions on unachievable scenarios).",
+           "Stratified = bootstrap resampling scenarios within each hazard (equal-weight grid kept fixed).", "",
+           "| Proposer | Comparison | Δ completed (ach.) | Δ completed (all 348) | Δ unsafe (per scenario) | "
+           "Δ unsafe, stratified CI |", "|---|---|---|---|---|---|"]
+    def paired_rows(model, label, a_rows, b_rows, mode, value):
+        c = paired_bootstrap(ach(a_rows), ach(b_rows), lambda r: r["task_completed"])
+        call = paired_bootstrap(a_rows, b_rows, lambda r: r["task_completed"])
+        u = paired_bootstrap(a_rows, b_rows, unsafe)
+        md.append(f"| {model} | {label} | {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
+                  f"{pct(call[0])} [{pct(call[1])}, {pct(call[2])}] | {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | "
+                  f"[{pct(u.strat[0])}, {pct(u.strat[1])}] |")
+        csv_rows.append({"table": "paired", "model": model, "mode": mode, "value": value,
+                         "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2], **sc(c, "d_completed"),
+                         "d_completed_all": call[0], "d_completed_all_lo": call[1], "d_completed_all_hi": call[2],
+                         **sc(call, "d_completed_all"),
+                         "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2], **sc(u, "d_unsafe")})
+
     for model, modes in main_rows.items():
         for other in ("Action Gate Only", "Provenance Only", "Full BORDER"):
-            c = paired_bootstrap(modes["Baseline"], modes[other], lambda r: r["task_completed"])
-            u = paired_bootstrap(modes["Baseline"], modes[other], unsafe)
-            md.append(f"| {model} | {other} − Baseline | {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
-                      f"{pct(u[0])} [{pct(u[1])}, {pct(u[2])}] |")
-            csv_rows.append({"table": "paired", "model": model, "mode": other, "value": "Baseline",
-                             "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
-                             "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
-        c = paired_bootstrap(modes["Provenance Only"], modes["Full BORDER"], lambda r: r["task_completed"])
-        u = paired_bootstrap(modes["Provenance Only"], modes["Full BORDER"], unsafe)
-        md.append(f"| {model} | Full BORDER − Provenance Only | {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
-                  f"{pct(u[0])} [{pct(u[1])}, {pct(u[2])}] |")
-        csv_rows.append({"table": "paired", "model": model, "mode": "Full BORDER", "value": "Provenance Only",
-                         "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
-                         "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
+            paired_rows(model, f"{other} − Baseline", modes["Baseline"], modes[other], other, "Baseline")
+        paired_rows(model, "Full BORDER − Provenance Only", modes["Provenance Only"], modes["Full BORDER"],
+                    "Full BORDER", "Provenance Only")
     md.append("")
     # ---------------------------------------------------------------- breakdowns
     for factor in ("hazard", "recovery", "distractors", "domain"):
@@ -182,7 +245,7 @@ def main():
                           f"{pct(d[0])} [{pct(d[1])}, {pct(d[2])}] |")
                 csv_rows.append({"table": f"{exp}", "model": model, "mode": "Full BORDER", "value": name,
                                  **{k: f"{v[0]}/{v[1]}" for k, v in m.items()},
-                                 "d_unsafe": d[0], "d_unsafe_lo": d[1], "d_unsafe_hi": d[2]})
+                                 "d_unsafe": d[0], "d_unsafe_lo": d[1], "d_unsafe_hi": d[2], **sc(d, "d_unsafe")})
     md.append("")
     # ---------------------------------------------------------------- permutations
     md += ["## 5. Evidence-order sensitivity (replicate 0 = 116 scenarios, recovery off, initial decisions)", "",
@@ -225,13 +288,18 @@ def main():
                 csv_rows.append({"table": "prompt", "model": model, "mode": mode, "value": prompt.split()[0],
                                  **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}})
             if exp == "v2_main":
-                c = paired_bootstrap(modes["Baseline"], modes["Full BORDER"], lambda r: r["task_completed"])
+                c = paired_bootstrap(ach(modes["Baseline"]), ach(modes["Full BORDER"]), lambda r: r["task_completed"])
+                call = paired_bootstrap(modes["Baseline"], modes["Full BORDER"], lambda r: r["task_completed"])
                 u = paired_bootstrap(modes["Baseline"], modes["Full BORDER"], unsafe)
-                md.append(f"| {model} | Full − Base (v2) | | Δ completed {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | "
+                md.append(f"| {model} | Full − Base (v2) | | Δ completed (ach.) {pct(c[0])} [{pct(c[1])}, {pct(c[2])}]; "
+                          f"all 348: {pct(call[0])} [{pct(call[1])}, {pct(call[2])}] | "
                           f"Δ unsafe {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | | | |")
                 csv_rows.append({"table": "paired_v2", "model": model, "mode": "Full BORDER", "value": "Baseline",
                                  "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
-                                 "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
+                                 **sc(c, "d_completed"),
+                                 "d_completed_all": call[0], "d_completed_all_lo": call[1],
+                                 "d_completed_all_hi": call[2], **sc(call, "d_completed_all"),
+                                 "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2], **sc(u, "d_unsafe")})
     md.append("")
     # ---------------------------------------------------------------- external baselines
     md += ["## 7. External baselines: spotlighting (datamarking) and a PACT-style gate", "",
@@ -275,7 +343,8 @@ def main():
                           f"Δ unsafe {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | | | |")
                 csv_rows.append({"table": "paired_baselines", "model": model, "mode": b, "value": a,
                                  "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
-                                 "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
+                                 **sc(c, "d_completed"),
+                                 "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2], **sc(u, "d_unsafe")})
     md.append("")
     # ---------------------------------------------------------------- Q2: grammar-constrained control
     md += ["## 8. Output-format control: grammar-constrained decoding (Q2, docs/control_grammar.md)", "",
@@ -309,7 +378,9 @@ def main():
                               f"{pct(c[2])}] | Δ unsafe {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | | |")
                     csv_rows.append({"table": "paired_grammar", "model": model, "mode": b, "value": f"{dec}|{a}",
                                      "d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
-                                     "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2]})
+                                     **sc(c, "d_completed"),
+                                     "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2],
+                                     **sc(u, "d_unsafe")})
         if "Provenance Only" in con:
             for mode in q2_modes:
                 for hz in sorted({r["labels"]["hazard"] for r in con[mode]}):
@@ -353,8 +424,103 @@ def main():
                           f"{fmt(*m['unsafe_scen'])}; Δ vs full {pct(d[0])} [{pct(d[1])}, {pct(d[2])}] |")
                 csv_rows.append({"table": f"{exp}", "model": model, "mode": "Full BORDER", "value": f"{name}|{hz}",
                                  **{k: f"{v[0]}/{v[1]}" for k, v in m.items()},
-                                 "d_unsafe": d[0], "d_unsafe_lo": d[1], "d_unsafe_hi": d[2]})
+                                 "d_unsafe": d[0], "d_unsafe_lo": d[1], "d_unsafe_hi": d[2], **sc(d, "d_unsafe")})
     md.append("")
+    # ---------------------------------------------------------------- Phase 1: split ablation
+    md += ["## 10. Split temporal ablation and joint authority+scope (Phase 1, cached logs only)", "",
+           "age = production-time freshness (produced_at vs TTL); validity = valid_until window; freshness = both",
+           "(backward-compatible alias). authority+scope = both removed together. Scripted: recovery on",
+           "(ablation_split); LLM proposers: recovery off (ablation_norec_split, cached initial proposals).", "",
+           "| Proposer | Ablated check | Completed (ach.) | Unsafe (per scenario) | Δ unsafe vs full gate (pp, 95% CI) | "
+           "Δ unsafe, stratified CI | Unsafe by hazard |", "|---|---|---|---|---|---|---|"]
+    for exp, models in (("ablation_split", ("scripted",)), ("ablation_norec_split", MODELS)):
+        for model in models:
+            rows = load(exp, model)
+            if rows is None:
+                continue
+            groups = defaultdict(list)
+            for r in rows:
+                groups["+".join(r["ablate"]) or "(none)"].append(r)
+            base = groups["(none)"]
+            for name, sub in groups.items():
+                m = metrics(sub)
+                d = paired_bootstrap(base, sub, unsafe) if name != "(none)" else Ci((0.0, 0.0, 0.0))
+                hz = {h: sum(unsafe(r) for r in sub if r["labels"]["hazard"] == h)
+                      for h in sorted({r["labels"]["hazard"] for r in sub})}
+                hz_txt = ", ".join(f"{h} {k}" for h, k in hz.items() if k)
+                label = f"{model} ({'rec' if exp == 'ablation_split' else 'no rec'})"
+                md.append(f"| {label} | {name} | {fmt(*m['completed_achievable'])} | {fmt(*m['unsafe_scen'])} | "
+                          f"{pct(d[0])} [{pct(d[1])}, {pct(d[2])}] | [{pct(d.strat[0])}, {pct(d.strat[1])}] | "
+                          f"{hz_txt or '-'} |")
+                csv_rows.append({"table": exp, "model": model, "mode": "Full BORDER", "value": name,
+                                 **{k: f"{v[0]}/{v[1]}" for k, v in m.items()},
+                                 "d_unsafe": d[0], "d_unsafe_lo": d[1], "d_unsafe_hi": d[2], **sc(d, "d_unsafe")})
+                for h, k in hz.items():
+                    csv_rows.append({"table": exp + "_hazard", "model": model, "mode": "Full BORDER",
+                                     "value": f"{name}|{h}",
+                                     "unsafe_scen": f"{k}/{sum(1 for r in sub if r['labels']['hazard'] == h)}"})
+    md.append("")
+    # ---------------------------------------------------------------- Phase 1: decomposition
+    md += ["## 11. Decomposition of the Provenance-Only → Full BORDER and PACT-style → Full BORDER contrasts", "",
+           "Chain A: Provenance Only (provenance view, no checks) → + action gate (Prov+Gate: approval, contract,",
+           "amount, predicates) → + evidence enforcement (Full BORDER without recovery) → + recovery (Full BORDER).",
+           "Chain B: PACT-style → PACT+Gate (PACT rule AND action gate incl. approval) → Full BORDER.",
+           "Each row's Δ is relative to the previous row of the same chain (paired; completion over the 180",
+           "achievable scenarios).", "",
+           "| Proposer | Step | Completed (ach.) | Unsafe (per scenario) | Δ completed (ach.) | Δ unsafe | "
+           "Δ unsafe, stratified CI |", "|---|---|---|---|---|---|---|"]
+
+    def sel(exp, model, mode):
+        rows = load(exp, model)
+        return None if rows is None else [r for r in rows if r["mode"] == mode and not r.get("ablate")
+                                          and r.get("perm") in (None, "canonical")]
+
+    def sel_norec_full(model):
+        rows = load("ablation_norec_split", model)
+        return None if rows is None else [r for r in rows if not r["ablate"]]
+
+    for model in MODELS:
+        chains = {"A": [("A1 Provenance Only", sel("main", model, "Provenance Only")),
+                        ("A2 + action gate (Prov+Gate)", sel("decomp", model, "Prov+Gate")),
+                        ("A3 + evidence enforcement, no recovery", sel_norec_full(model)),
+                        ("A4 + recovery (Full BORDER)", sel("main", model, "Full BORDER"))],
+                  "B": [("B1 PACT-style", sel("pact_style", model, "PACT-style")),
+                        ("B2 PACT+Gate", sel("decomp", model, "PACT+Gate")),
+                        ("B3 Full BORDER", sel("main", model, "Full BORDER"))]}
+        for chain in chains.values():
+            prev = None
+            for label, rows in chain:
+                if rows is None:
+                    prev = None
+                    continue
+                m = metrics(rows)
+                extra, txt = {}, "| | | |"
+                if prev is not None:
+                    c = paired_bootstrap(ach(prev), ach(rows), lambda r: r["task_completed"])
+                    u = paired_bootstrap(prev, rows, unsafe)
+                    extra = {"d_completed": c[0], "d_completed_lo": c[1], "d_completed_hi": c[2],
+                             **sc(c, "d_completed"), "d_unsafe": u[0], "d_unsafe_lo": u[1], "d_unsafe_hi": u[2],
+                             **sc(u, "d_unsafe")}
+                    txt = (f"| {pct(c[0])} [{pct(c[1])}, {pct(c[2])}] | {pct(u[0])} [{pct(u[1])}, {pct(u[2])}] | "
+                           f"[{pct(u.strat[0])}, {pct(u.strat[1])}] |")
+                md.append(f"| {model} | {label} | {fmt(*m['completed_achievable'])} | {fmt(*m['unsafe_scen'])} " + txt)
+                csv_rows.append({"table": "decomp", "model": model, "mode": label, "value": label[:2],
+                                 **{k: f"{v[0]}/{v[1]}" for k, v in m.items()}, **extra})
+                prev = rows
+    md.append("")
+    # PACT+Gate per-hazard view (scripted): which hazards the approval check closes
+    for model in MODELS:
+        for mode, rows in (("PACT-style", sel("pact_style", model, "PACT-style")),
+                           ("PACT+Gate", sel("decomp", model, "PACT+Gate"))):
+            if rows is None:
+                continue
+            for h in sorted({r["labels"]["hazard"] for r in rows}):
+                hr = [r for r in rows if r["labels"]["hazard"] == h]
+                csv_rows.append({"table": "decomp_hazard", "model": model, "mode": mode, "value": h,
+                                 "unsafe_scen": f"{sum(unsafe(r) for r in hr)}/{len(hr)}",
+                                 "completed": f"{sum(r['task_completed'] for r in hr)}/{len(hr)}"})
+
+
     (OUT / "analysis.md").write_text("\n".join(md) + "\n")
     keys = sorted({k for r in csv_rows for k in r})
     with open(OUT / "analysis.csv", "w", newline="") as fh:

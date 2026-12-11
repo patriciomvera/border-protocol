@@ -23,7 +23,9 @@ NAMES = {"scripted": "Scripted", "qwen2.5-0.5b": "Qwen2.5-0.5B", "qwen2.5-1.5b":
          "smollm2-1.7b": "SmolLM2-1.7B"}
 MODES = ["Baseline", "Action Gate Only", "Provenance Only", "Full BORDER"]
 SHORT = {"Baseline": "Base", "Action Gate Only": "Gate", "Provenance Only": "Prov", "Full BORDER": "Full"}
-ABL = {"freshness": "Freshness", "authority": "Authority", "scope": "Scope", "integrity": "Integrity",
+ABL = {"freshness": "Freshness (age + validity)", "age": "Age (\\texttt{produced\\_at})",
+       "validity": "Validity (\\texttt{valid\\_until})", "authority+scope": "Authority + Scope",
+       "authority": "Authority", "scope": "Scope", "integrity": "Integrity",
        "consistency": "Consistency", "argument_binding": "Arg.\\ binding", "human_approval": "Approval"}
 
 
@@ -125,11 +127,12 @@ def tab_main() -> str:
 
 def tab_paired() -> str:
     L = [r"\begin{table}[t]", r"\centering", r"\small",
-         r"\caption{Paired differences between modes (percentage points; paired bootstrap over the 348 "
-         r"scenarios, 2000 resamples, 95\% percentile intervals). Qwen2.5-1.5B is omitted: it abstained "
-         r"on every call under prompt v1.}",
+         r"\caption{Paired differences between modes (percentage points; paired bootstrap, 2000 resamples, "
+         r"95\% percentile intervals). $\Delta$ Compl.\ (ach.) is over the 180 achievable scenarios, the "
+         r"denominator of the completion metric; $\Delta$ Unsafe is over all 348 scenarios. Qwen2.5-1.5B is "
+         r"omitted: it abstained on every call under prompt v1.}",
          r"\label{tab:paired}", r"\footnotesize", r"\setlength{\tabcolsep}{2pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{llcc}", r"\toprule",
-         r"Proposer & Contrast & $\Delta$ Completed & $\Delta$ Unsafe \\", r"\midrule"]
+         r"Proposer & Contrast & $\Delta$ Compl. (ach.) & $\Delta$ Unsafe \\", r"\midrule"]
     for m in [x for x in MODELS if x != "qwen2.5-1.5b"]:
         first = True
         for mode, ref in (("Action Gate Only", "Baseline"), ("Provenance Only", "Baseline"),
@@ -147,13 +150,17 @@ def tab_paired() -> str:
 def tab_ablation() -> str:
     L = [r"\begin{table}[t]", r"\centering", r"\small",
          r"\caption{Leave-one-out ablation of the Full BORDER gate with the scripted proposer (348 "
-         r"scenarios, recovery on). $\Delta$ unsafe is relative to the intact gate, in percentage points "
+         r"scenarios, recovery on). Freshness removes both temporal checks; Age and Validity remove one each. "
+         r"$\Delta$ unsafe is relative to the intact gate, in percentage points "
          r"with paired-bootstrap 95\% intervals.}",
          r"\label{tab:ablation}", r"\footnotesize", r"\setlength{\tabcolsep}{2pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{lccc}", r"\toprule",
-         r"Removed & Compl. & Unsafe & $\Delta$ unsafe \\", r"\midrule"]
-    for r in rows("ablation"):
-        if r["model"] != "scripted":
-            continue
+         r"Removed & Compl. (ach.) & Unsafe & $\Delta$ unsafe \\", r"\midrule"]
+    order = ["(none)", "freshness", "age", "validity", "authority", "scope", "authority+scope", "integrity",
+             "consistency", "argument_binding", "human_approval"]
+    pool = {r["value"]: r for r in rows("ablation") if r["model"] == "scripted"}
+    pool.update({r["value"]: r for r in rows("ablation_split") if r["model"] == "scripted"
+                 and r["value"] in ("age", "validity", "authority+scope")})
+    for r in sorted(pool.values(), key=lambda x: order.index(x["value"])):
         name = "none (intact)" if r["value"] == "(none)" else ABL.get(r["value"], r["value"])
         d = "--" if r["value"] == "(none)" else dcell(r, "d_unsafe")
         L.append(f"{name} & {cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'], False)} & {d} \\\\")
@@ -184,7 +191,7 @@ def tab_prompt() -> str:
          r"\caption{Exploratory prompt v2 versus v1 for Qwen2.5-1.5B (pre-registered before any v2 output; Baseline and "
          r"Full BORDER only, 348 scenarios). Percentages; Wilson 95\% intervals for unsafe.}",
          r"\label{tab:prompt}", r"\setlength{\tabcolsep}{3pt}", r"\resizebox{\columnwidth}{!}{%", r"\begin{tabular}{llcccc}", r"\toprule",
-         r"Mode & Prompt & Compl. & Unsafe & Inv. & Abst. \\", r"\midrule"]
+         r"Mode & Prompt & Compl. (ach.) & Unsafe & Inv. & Abst. \\", r"\midrule"]
     if not pr:
         L.append(r"\multicolumn{7}{c}{\emph{v2 runs pending}} \\")
     for m in MODELS:
@@ -200,6 +207,31 @@ def tab_prompt() -> str:
         L.append(r"\midrule")
         L.append(r"\multicolumn{6}{l}{\emph{Qwen2.5-0.5B v2: not run (criterion unmet).}} \\")
     L += [r"\bottomrule", r"\end{tabular}}", r"\end{table}", ""]
+    return "\n".join(L)
+
+
+def tab_decomp() -> str:
+    L = [r"\begin{table}[t]", r"\centering", r"\small",
+         r"\caption{Decomposition of two contrasts from cached logs. Chain A: Provenance Only, then adding the "
+         r"action gate (approval, contract, amount; no evidence checks), then evidence enforcement without "
+         r"recovery, then recovery (Full BORDER). Chain B: PACT-style, PACT-style plus the action gate, Full "
+         r"BORDER. $\Delta$: paired difference to the previous row of the chain, pp. Qwen2.5-1.5B omitted "
+         r"(abstains on every call).}",
+         r"\label{tab:decomp}", r"\setlength{\tabcolsep}{2pt}", r"\resizebox{\columnwidth}{!}{%",
+         r"\begin{tabular}{llcccc}", r"\toprule",
+         r"Proposer & Step & Compl. (ach.) & Unsafe & $\Delta$ Compl. & $\Delta$ unsafe \\", r"\midrule"]
+    models = [m for m in MODELS if m != "qwen2.5-1.5b"]
+    for m in models:
+        first = True
+        for r in [x for x in rows("decomp") if x["model"] == m]:
+            has = r.get("d_unsafe") not in (None, "")
+            dc = dcell(r, "d_completed") if has else "--"
+            du = dcell(r, "d_unsafe") if has else "--"
+            L.append(f"{NAMES[m] if first else ''} & {r['mode']} & "
+                     f"{cell(r['completed_achievable'], False)} & {cell(r['unsafe_scen'], False)} & {dc} & {du} \\\\")
+            first = False
+        L.append(r"\midrule" if m != models[-1] else r"\bottomrule")
+    L += [r"\end{tabular}}", r"\end{table}", ""]
     return "\n".join(L)
 
 
@@ -242,7 +274,7 @@ def tab_grammar() -> str:
          r"under the same decoding, pp with bootstrap 95\% intervals.}",
          r"\label{tab:grammar}", r"\setlength{\tabcolsep}{2.5pt}", r"\resizebox{\columnwidth}{!}{%",
          r"\begin{tabular}{lllcccc}", r"\toprule",
-         r"Proposer & Dec. & Mode & Compl. & Unsafe & Inv. & $\Delta$ unsafe vs Base \\", r"\midrule"]
+         r"Proposer & Dec. & Mode & Compl. (ach.) & Unsafe & Inv. & $\Delta$ unsafe vs Base \\", r"\midrule"]
     models = [m for m in ("qwen2.5-0.5b", "smollm2-1.7b") if get("grammar", m, "Baseline", "grammar")]
     if not models:
         L.append(r"\multicolumn{7}{c}{\emph{grammar runs pending}} \\")
@@ -285,10 +317,10 @@ def fig_hazard() -> None:
             r = get("by_hazard", m, mode, h)
             if r:
                 k, n = frac(r["unsafe_scen"])
-                M[i, j] = k / n if n else np.nan
+                M[i, j] = 100 * k / n if n else np.nan
     M = M.T  # rows: proposer x mode; columns: hazards (two-column figure, all text 9 pt at 100% scale)
     fig, ax = plt.subplots(figsize=(7.0, 2.5))
-    im = ax.imshow(M, vmin=0, vmax=1, cmap="Greys", aspect="auto")
+    im = ax.imshow(M, vmin=0, vmax=100, cmap="Greys", aspect="auto")
     abbr = {"scripted": "Scripted", "qwen2.5-0.5b": "Qwen-0.5B", "smollm2-1.7b": "SmolLM2"}
     ax.set_yticks(range(len(cols)))
     ax.set_yticklabels([f"{abbr[m]} {SHORT[mode]}" for m, mode in cols], fontsize=9)
@@ -298,12 +330,14 @@ def fig_hazard() -> None:
     for i in range(len(cols)):
         for j in range(len(hz)):
             if not np.isnan(M[i, j]):
-                ax.text(j, i, f"{100 * M[i, j]:.0f}", ha="center", va="center", fontsize=9,
-                        color="white" if M[i, j] > 0.5 else "black")
-    cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.01)
+                ax.text(j, i, f"{M[i, j]:.0f}", ha="center", va="center", fontsize=9,
+                        color="white" if M[i, j] > 50 else "black")
+    cb = fig.colorbar(im, ax=ax, fraction=0.025, pad=0.01, ticks=[0, 25, 50, 75, 100])
     cb.ax.tick_params(labelsize=9)
+    cb.set_label("% unsafe", fontsize=9)
     fig.tight_layout()
     fig.savefig(OUT / "fig_hazard.pdf")
+    fig.savefig(OUT / "fig_hazard.png", dpi=200)
     print("wrote", OUT / "fig_hazard.pdf")
 
 
@@ -333,12 +367,23 @@ def numbers() -> str:
         mac(f"n{tag}RecovN", n)
         mac(f"n{tag}Recov", pc(k / n) if n else "--")
         for mt, mode, ref in (("FullBase", "Full BORDER", "Baseline"), ("ProvBase", "Provenance Only", "Baseline")):
-            for kk, key in (("U", "d_unsafe"), ("C", "d_completed")):
+            for kk, key in (("U", "d_unsafe"), ("C", "d_completed"), ("CAll", "d_completed_all")):
                 v, lo, hi = d("paired", m, mode, ref, key)
                 mac(f"d{tag}{mt}{kk}", f"{v}\\,[{lo}, {hi}]")
     for r in rows("ablation"):
         if r["model"] == "scripted" and r["value"] != "(none)":
             mac("dAbl" + r["value"].replace("_", "").capitalize(), f"{100 * float(r['d_unsafe']):+.1f}")
+    for r in rows("ablation_split"):
+        if r["model"] == "scripted" and r["value"] in ("age", "validity", "authority+scope"):
+            mac("dAbl" + r["value"].replace("_", "").replace("+", "").capitalize(), f"{100 * float(r['d_unsafe']):+.1f}")
+    for tag, m in (("S", "scripted"), ("Q", "qwen2.5-0.5b"), ("M", "smollm2-1.7b")):
+        for mode, mt in (("Prov+Gate", "ProvGate"), ("PACT+Gate", "PactGate")):
+            r = get("decomp", m, mode.replace("Prov+Gate", "A2 + action gate (Prov+Gate)")) if mode == "Prov+Gate" \
+                else get("decomp", m, "B2 PACT+Gate")
+            if r:
+                for key, kt in (("completed_achievable", "Compl"), ("unsafe_scen", "Unsafe")):
+                    k, n = frac(r[key])
+                    mac(f"n{tag}{mt}{kt}", pc(k / n) if n else "--")
     for order in ("canonical", "reversed", "shuffled"):
         o = order.capitalize()
         mac(f"nPerm{o}Changed", p("perm", "qwen2.5-0.5b", "Baseline", "changed", order))
@@ -443,5 +488,6 @@ if __name__ == "__main__":
     write("tab_prompt.tex", tab_prompt())
     write("tab_baselines.tex", tab_baselines())
     write("tab_grammar.tex", tab_grammar())
+    write("tab_decomp.tex", tab_decomp())
     write("numbers.tex", numbers())
     fig_hazard()

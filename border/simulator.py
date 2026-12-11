@@ -116,7 +116,15 @@ def _run(mode, manifest, evidence, proposal, now, simulated_approval, recovery, 
             decision = pact_check(candidate, episode.evidence)
             episode.audit.append("pact_style_gate", now=now, proposal=candidate.model_dump(mode="json"),
                                  decision=decision)
-        elif mode == "Action Gate Only":
+        elif mode == "PACT+Gate":
+            pact = pact_check(candidate, episode.evidence)
+            action = episode.inspect(candidate, now, approval_receipt, full=False)
+            decision = {"allowed": pact["allowed"] and action["allowed"],
+                        "reasons": pact["reasons"] + action["reasons"], "checks": pact["checks"] + action["checks"],
+                        "operational_evidence": [], "evidence_admission": [], "gate": "pact_style+action_gate"}
+            episode.audit.append("pact_style_action_gate", now=now, proposal=candidate.model_dump(mode="json"),
+                                 decision=decision)
+        elif mode in ("Action Gate Only", "Prov+Gate"):
             decision = episode.inspect(candidate, now, approval_receipt, full=False)
             episode.audit.append("ablated_action_gate", now=now,
                                  proposal=candidate.model_dump(mode="json"), decision=decision)

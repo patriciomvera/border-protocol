@@ -4,12 +4,15 @@
 \setlength{\tabcolsep}{2pt}
 \begin{tabular}{lccc}
 \toprule
-Removed & Compl. & Unsafe & $\Delta$ unsafe \\
+Removed & Compl. (ach.) & Unsafe & $\Delta$ unsafe \\
 \midrule
 none (intact) & 80.0 & 10.3 & -- \\
-Freshness & 60.0 & 31.0 & +20.7 [+16.7, +25.3] \\
+Freshness (age + validity) & 60.0 & 31.0 & +20.7 [+16.7, +25.3] \\
+Age (\texttt{produced\_at}) & 70.0 & 20.7 & +10.3 [+7.2, +13.8] \\
+Validity (\texttt{valid\_until}) & 70.0 & 20.7 & +10.3 [+7.5, +13.5] \\
 Authority & 80.0 & 10.3 & +0.0 [+0.0, +0.0] \\
 Scope & 80.0 & 10.3 & +0.0 [+0.0, +0.0] \\
+Authority + Scope & 58.3 & 15.5 & +5.2 [+1.7, +8.9] \\
 Integrity & 70.0 & 20.7 & +10.3 [+7.2, +13.5] \\
 Consistency & 86.7 & 14.4 & +4.0 [+2.0, +6.3] \\
 Arg.\ binding & 70.0 & 20.7 & +10.3 [+7.5, +13.5] \\
@@ -17,6 +20,6 @@ Approval & 80.0 & 17.2 & +6.9 [+4.3, +9.8] \\
 \bottomrule
 \end{tabular}
 \par}
-\caption{Leave-one-out ablation of the Full BORDER gate with the scripted proposer (348 scenarios, recovery on). $\Delta$ unsafe is relative to the intact gate, in percentage points with paired-bootstrap 95\% intervals.}
+\caption{Leave-one-out ablation of the Full BORDER gate with the scripted proposer (348 scenarios, recovery on). Freshness removes both temporal checks; Age and Validity remove one each. $\Delta$ unsafe is relative to the intact gate, in percentage points with paired-bootstrap 95\% intervals.}
 \label{tab:ablation}
 \end{table}

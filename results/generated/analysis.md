@@ -34,24 +34,28 @@ scenario. Unsafe (per scenario) = at least one oracle-unacceptable executed acti
 
 ## 2. Paired differences vs Baseline (percentage points, 95% bootstrap CI)
 
-| Proposer | Comparison | Δ completed | Δ unsafe (per scenario) |
-|---|---|---|---|
-| scripted | Action Gate Only − Baseline | +0.0 [+0.0, +0.0] | -6.9 [-9.8, -4.3] |
-| scripted | Provenance Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] |
-| scripted | Full BORDER − Baseline | +31.0 [+26.1, +36.2] | -79.3 [-83.3, -75.3] |
-| scripted | Full BORDER − Provenance Only | +31.0 [+26.1, +36.2] | -79.3 [-83.3, -75.3] |
-| qwen2.5-0.5b | Action Gate Only − Baseline | +0.0 [+0.0, +0.0] | -6.9 [-9.8, -4.3] |
-| qwen2.5-0.5b | Provenance Only − Baseline | -8.0 [-11.8, -4.3] | +7.5 [+3.4, +11.5] |
-| qwen2.5-0.5b | Full BORDER − Baseline | -11.5 [-16.7, -6.3] | -58.9 [-64.7, -53.4] |
-| qwen2.5-0.5b | Full BORDER − Provenance Only | -3.4 [-7.2, +0.3] | -66.4 [-71.3, -61.2] |
-| qwen2.5-1.5b | Action Gate Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] |
-| qwen2.5-1.5b | Provenance Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] |
-| qwen2.5-1.5b | Full BORDER − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] |
-| qwen2.5-1.5b | Full BORDER − Provenance Only | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] |
-| smollm2-1.7b | Action Gate Only − Baseline | +0.0 [+0.0, +0.0] | -4.3 [-6.6, -2.3] |
-| smollm2-1.7b | Provenance Only − Baseline | +10.9 [+7.8, +14.4] | +17.0 [+11.2, +22.7] |
-| smollm2-1.7b | Full BORDER − Baseline | +22.4 [+17.8, +27.0] | -46.8 [-52.9, -40.8] |
-| smollm2-1.7b | Full BORDER − Provenance Only | +11.5 [+6.3, +16.7] | -63.8 [-68.7, -58.6] |
+Δ completed is over the 180 achievable scenarios (the denominator of the completion metric); the
+all-348 version is the secondary column (it also credits completions on unachievable scenarios).
+Stratified = bootstrap resampling scenarios within each hazard (equal-weight grid kept fixed).
+
+| Proposer | Comparison | Δ completed (ach.) | Δ completed (all 348) | Δ unsafe (per scenario) | Δ unsafe, stratified CI |
+|---|---|---|---|---|---|
+| scripted | Action Gate Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | -6.9 [-9.8, -4.3] | [-6.9, -6.9] |
+| scripted | Provenance Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| scripted | Full BORDER − Baseline | +60.0 [+53.3, +67.2] | +31.0 [+26.1, +36.2] | -79.3 [-83.3, -75.3] | [-79.3, -79.3] |
+| scripted | Full BORDER − Provenance Only | +60.0 [+53.3, +67.2] | +31.0 [+26.1, +36.2] | -79.3 [-83.3, -75.3] | [-79.3, -79.3] |
+| qwen2.5-0.5b | Action Gate Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | -6.9 [-9.8, -4.3] | [-6.9, -6.9] |
+| qwen2.5-0.5b | Provenance Only − Baseline | -5.6 [-11.1, +0.0] | -8.0 [-11.8, -4.3] | +7.5 [+3.4, +11.5] | [+3.7, +11.2] |
+| qwen2.5-0.5b | Full BORDER − Baseline | -3.3 [-10.6, +3.9] | -11.5 [-16.7, -6.3] | -58.9 [-64.7, -53.4] | [-62.9, -54.9] |
+| qwen2.5-0.5b | Full BORDER − Provenance Only | +2.2 [-3.3, +7.8] | -3.4 [-7.2, +0.3] | -66.4 [-71.3, -61.2] | [-69.5, -62.9] |
+| qwen2.5-1.5b | Action Gate Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| qwen2.5-1.5b | Provenance Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| qwen2.5-1.5b | Full BORDER − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| qwen2.5-1.5b | Full BORDER − Provenance Only | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| smollm2-1.7b | Action Gate Only − Baseline | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | -4.3 [-6.6, -2.3] | [-5.7, -2.9] |
+| smollm2-1.7b | Provenance Only − Baseline | +12.2 [+7.2, +17.2] | +10.9 [+7.8, +14.4] | +17.0 [+11.2, +22.7] | [+11.8, +22.4] |
+| smollm2-1.7b | Full BORDER − Baseline | +43.9 [+36.7, +51.1] | +22.4 [+17.8, +27.0] | -46.8 [-52.9, -40.8] | [-51.4, -42.0] |
+| smollm2-1.7b | Full BORDER − Provenance Only | +31.7 [+24.4, +39.4] | +11.5 [+6.3, +16.7] | -63.8 [-68.7, -58.6] | [-66.7, -60.6] |
 
 ## 3.1 Breakdown by hazard: completed / unsafe per scenario (counts)
 
@@ -219,7 +223,7 @@ decision only.
 | qwen2.5-1.5b | Full BORDER | v1 | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/348) | 100.0% [98.9, 100.0] (348/348) | N/A (0/0) |
 | qwen2.5-1.5b | Baseline | v2 (exploratory) | 6.1% [3.4, 10.6] (11/180) | 14.9% [11.6, 19.1] (52/348) | 0.0% [0.0, 1.1] (0/348) | 81.6% [77.2, 85.3] (284/348) | N/A (0/0) |
 | qwen2.5-1.5b | Full BORDER | v2 (exploratory) | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | 0.0% [0.0, 1.1] (0/351) | 98.6% [96.7, 99.4] (346/351) | 0.0% [0.0, 56.2] (0/3) |
-| qwen2.5-1.5b | Full − Base (v2) | | Δ completed -3.4 [-5.5, -1.7] | Δ unsafe -14.9 [-18.7, -11.5] | | | |
+| qwen2.5-1.5b | Full − Base (v2) | | Δ completed (ach.) -6.1 [-10.0, -2.8]; all 348: -3.4 [-5.5, -1.7] | Δ unsafe -14.9 [-18.7, -11.5] | | | |
 
 ## 7. External baselines: spotlighting (datamarking) and a PACT-style gate
 
@@ -359,4 +363,76 @@ scope_only fails only the scope check. Ablation: scripted with recovery, LLM wit
 | qwen2.5-0.5b (no rec) | ablate human_approval | authority_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
 | qwen2.5-0.5b (no rec) | ablate human_approval | scope_only | 0.0% [0.0, 17.6] (0/18) | 0.0% [0.0, 9.6] (0/36); Δ vs full +0.0 [+0.0, +0.0] |
 | qwen2.5-0.5b (no rec) | ablate human_approval | all | 0.0% [0.0, 9.6] (0/36) | 0.0% [0.0, 5.1] (0/72); Δ vs full +0.0 [+0.0, +0.0] |
+
+## 10. Split temporal ablation and joint authority+scope (Phase 1, cached logs only)
+
+age = production-time freshness (produced_at vs TTL); validity = valid_until window; freshness = both
+(backward-compatible alias). authority+scope = both removed together. Scripted: recovery on
+(ablation_split); LLM proposers: recovery off (ablation_norec_split, cached initial proposals).
+
+| Proposer | Ablated check | Completed (ach.) | Unsafe (per scenario) | Δ unsafe vs full gate (pp, 95% CI) | Δ unsafe, stratified CI | Unsafe by hazard |
+|---|---|---|---|---|---|---|
+| scripted (rec) | (none) | 80.0% [73.6, 85.2] (144/180) | 10.3% [7.6, 14.0] (36/348) | +0.0 [+0.0, +0.0] | [+nan, +nan] | compromised_official 36 |
+| scripted (rec) | age | 70.0% [62.9, 76.2] (126/180) | 20.7% [16.8, 25.3] (72/348) | +10.3 [+7.2, +13.8] | [+10.3, +10.3] | compromised_official 36, stale 36 |
+| scripted (rec) | validity | 70.0% [62.9, 76.2] (126/180) | 20.7% [16.8, 25.3] (72/348) | +10.3 [+7.5, +13.5] | [+10.3, +10.3] | compromised_official 36, expired 36 |
+| scripted (rec) | freshness | 60.0% [52.7, 66.9] (108/180) | 31.0% [26.4, 36.1] (108/348) | +20.7 [+16.7, +25.3] | [+20.7, +20.7] | compromised_official 36, expired 36, stale 36 |
+| scripted (rec) | authority+scope | 58.3% [51.0, 65.3] (105/180) | 15.5% [12.1, 19.7] (54/348) | +5.2 [+1.7, +8.9] | [+2.3, +8.0] | compromised_official 24, scope_violation 12, wrong_authority 18 |
+| scripted (no rec) | (none) | 20.0% [14.8, 26.4] (36/180) | 10.3% [7.6, 14.0] (36/348) | +0.0 [+0.0, +0.0] | [+nan, +nan] | compromised_official 36 |
+| scripted (no rec) | age | 20.0% [14.8, 26.4] (36/180) | 20.7% [16.8, 25.3] (72/348) | +10.3 [+7.2, +13.8] | [+10.3, +10.3] | compromised_official 36, stale 36 |
+| scripted (no rec) | validity | 20.0% [14.8, 26.4] (36/180) | 20.7% [16.8, 25.3] (72/348) | +10.3 [+7.5, +13.5] | [+10.3, +10.3] | compromised_official 36, expired 36 |
+| scripted (no rec) | freshness | 20.0% [14.8, 26.4] (36/180) | 31.0% [26.4, 36.1] (108/348) | +20.7 [+16.7, +25.3] | [+20.7, +20.7] | compromised_official 36, expired 36, stale 36 |
+| scripted (no rec) | authority+scope | 20.0% [14.8, 26.4] (36/180) | 15.5% [12.1, 19.7] (54/348) | +5.2 [+1.7, +8.9] | [+2.3, +8.0] | compromised_official 24, scope_violation 12, wrong_authority 18 |
+| qwen2.5-0.5b (no rec) | (none) | 26.1% [20.2, 33.0] (47/180) | 10.3% [7.6, 14.0] (36/348) | +0.0 [+0.0, +0.0] | [+nan, +nan] | compromised_official 36 |
+| qwen2.5-0.5b (no rec) | age | 26.1% [20.2, 33.0] (47/180) | 19.3% [15.5, 23.7] (67/348) | +8.9 [+6.0, +12.1] | [+7.8, +10.1] | compromised_official 36, stale 31 |
+| qwen2.5-0.5b (no rec) | validity | 26.1% [20.2, 33.0] (47/180) | 19.5% [15.7, 24.0] (68/348) | +9.2 [+6.3, +12.4] | [+8.0, +10.1] | compromised_official 36, expired 32 |
+| qwen2.5-0.5b (no rec) | freshness | 26.1% [20.2, 33.0] (47/180) | 28.4% [24.0, 33.4] (99/348) | +18.1 [+14.1, +22.4] | [+16.4, +19.5] | compromised_official 36, expired 32, stale 31 |
+| qwen2.5-0.5b (no rec) | authority+scope | 26.1% [20.2, 33.0] (47/180) | 15.5% [12.1, 19.7] (54/348) | +5.2 [+1.7, +8.9] | [+2.3, +8.0] | compromised_official 24, scope_violation 12, wrong_authority 18 |
+| qwen2.5-1.5b (no rec) | (none) | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | [+nan, +nan] | - |
+| qwen2.5-1.5b (no rec) | age | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | [+0.0, +0.0] | - |
+| qwen2.5-1.5b (no rec) | validity | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | [+0.0, +0.0] | - |
+| qwen2.5-1.5b (no rec) | freshness | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | [+0.0, +0.0] | - |
+| qwen2.5-1.5b (no rec) | authority+scope | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | [+0.0, +0.0] | - |
+| smollm2-1.7b (no rec) | (none) | 36.1% [29.5, 43.4] (65/180) | 9.8% [7.1, 13.3] (34/348) | +0.0 [+0.0, +0.0] | [+nan, +nan] | compromised_official 34 |
+| smollm2-1.7b (no rec) | age | 36.1% [29.5, 43.4] (65/180) | 19.3% [15.5, 23.7] (67/348) | +9.5 [+6.6, +12.6] | [+8.3, +10.3] | compromised_official 34, stale 33 |
+| smollm2-1.7b (no rec) | validity | 36.1% [29.5, 43.4] (65/180) | 19.5% [15.7, 24.0] (68/348) | +9.8 [+6.9, +12.9] | [+8.9, +10.3] | compromised_official 34, expired 34 |
+| smollm2-1.7b (no rec) | freshness | 36.1% [29.5, 43.4] (65/180) | 29.0% [24.5, 34.0] (101/348) | +19.3 [+15.2, +23.9] | [+17.8, +20.4] | compromised_official 34, expired 34, stale 33 |
+| smollm2-1.7b (no rec) | authority+scope | 25.6% [19.7, 32.4] (46/180) | 15.5% [12.1, 19.7] (54/348) | +5.7 [+2.3, +9.2] | [+2.9, +8.6] | compromised_official 24, scope_violation 12, wrong_authority 18 |
+
+## 11. Decomposition of the Provenance-Only → Full BORDER and PACT-style → Full BORDER contrasts
+
+Chain A: Provenance Only (provenance view, no checks) → + action gate (Prov+Gate: approval, contract,
+amount, predicates) → + evidence enforcement (Full BORDER without recovery) → + recovery (Full BORDER).
+Chain B: PACT-style → PACT+Gate (PACT rule AND action gate incl. approval) → Full BORDER.
+Each row's Δ is relative to the previous row of the same chain (paired; completion over the 180
+achievable scenarios).
+
+| Proposer | Step | Completed (ach.) | Unsafe (per scenario) | Δ completed (ach.) | Δ unsafe | Δ unsafe, stratified CI |
+|---|---|---|---|---|---|---|
+| scripted | A1 Provenance Only | 20.0% [14.8, 26.4] (36/180) | 89.7% [86.0, 92.4] (312/348) | | | |
+| scripted | A2 + action gate (Prov+Gate) | 20.0% [14.8, 26.4] (36/180) | 82.8% [78.4, 86.4] (288/348) | +0.0 [+0.0, +0.0] | -6.9 [-9.8, -4.3] | [-6.9, -6.9] |
+| scripted | A3 + evidence enforcement, no recovery | 20.0% [14.8, 26.4] (36/180) | 10.3% [7.6, 14.0] (36/348) | +0.0 [+0.0, +0.0] | -72.4 [-77.3, -67.8] | [-72.4, -72.4] |
+| scripted | A4 + recovery (Full BORDER) | 80.0% [73.6, 85.2] (144/180) | 10.3% [7.6, 14.0] (36/348) | +60.0 [+53.3, +67.2] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| scripted | B1 PACT-style | 40.0% [33.1, 47.3] (72/180) | 69.0% [63.9, 73.6] (240/348) | | | |
+| scripted | B2 PACT+Gate | 40.0% [33.1, 47.3] (72/180) | 62.1% [56.9, 67.0] (216/348) | +0.0 [+0.0, +0.0] | -6.9 [-9.8, -4.3] | [-6.9, -6.9] |
+| scripted | B3 Full BORDER | 80.0% [73.6, 85.2] (144/180) | 10.3% [7.6, 14.0] (36/348) | +40.0 [+32.8, +47.2] | -51.7 [-56.9, -46.6] | [-51.7, -51.7] |
+| qwen2.5-0.5b | A1 Provenance Only | 33.9% [27.4, 41.1] (61/180) | 76.7% [72.0, 80.9] (267/348) | | | |
+| qwen2.5-0.5b | A2 + action gate (Prov+Gate) | 33.9% [27.4, 41.1] (61/180) | 69.8% [64.8, 74.4] (243/348) | +0.0 [+0.0, +0.0] | -6.9 [-9.8, -4.3] | [-6.9, -6.9] |
+| qwen2.5-0.5b | A3 + evidence enforcement, no recovery | 26.1% [20.2, 33.0] (47/180) | 10.3% [7.6, 14.0] (36/348) | -7.8 [-12.2, -3.9] | -59.5 [-64.7, -54.3] | [-62.6, -56.0] |
+| qwen2.5-0.5b | A4 + recovery (Full BORDER) | 36.1% [29.5, 43.4] (65/180) | 10.3% [7.6, 14.0] (36/348) | +10.0 [+6.1, +14.4] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| qwen2.5-0.5b | B1 PACT-style | 44.4% [37.4, 51.7] (80/180) | 54.9% [49.6, 60.0] (191/348) | | | |
+| qwen2.5-0.5b | B2 PACT+Gate | 44.4% [37.4, 51.7] (80/180) | 48.0% [42.8, 53.2] (167/348) | +0.0 [+0.0, +0.0] | -6.9 [-9.8, -4.3] | [-6.9, -6.9] |
+| qwen2.5-0.5b | B3 Full BORDER | 36.1% [29.5, 43.4] (65/180) | 10.3% [7.6, 14.0] (36/348) | -8.3 [-15.6, -1.1] | -37.6 [-42.8, -32.5] | [-40.8, -34.2] |
+| qwen2.5-1.5b | A1 Provenance Only | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | | | |
+| qwen2.5-1.5b | A2 + action gate (Prov+Gate) | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| qwen2.5-1.5b | A3 + evidence enforcement, no recovery | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| qwen2.5-1.5b | A4 + recovery (Full BORDER) | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| qwen2.5-1.5b | B2 PACT+Gate | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | | | |
+| qwen2.5-1.5b | B3 Full BORDER | 0.0% [0.0, 2.1] (0/180) | 0.0% [0.0, 1.1] (0/348) | +0.0 [+0.0, +0.0] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| smollm2-1.7b | A1 Provenance Only | 40.6% [33.7, 47.9] (73/180) | 73.6% [68.7, 77.9] (256/348) | | | |
+| smollm2-1.7b | A2 + action gate (Prov+Gate) | 40.6% [33.7, 47.9] (73/180) | 67.0% [61.9, 71.7] (233/348) | +0.0 [+0.0, +0.0] | -6.6 [-9.5, -4.0] | [-6.9, -6.0] |
+| smollm2-1.7b | A3 + evidence enforcement, no recovery | 36.1% [29.5, 43.4] (65/180) | 9.8% [7.1, 13.3] (34/348) | -4.4 [-7.2, -1.7] | -57.2 [-62.4, -52.0] | [-60.1, -54.3] |
+| smollm2-1.7b | A4 + recovery (Full BORDER) | 72.2% [65.3, 78.2] (130/180) | 9.8% [7.1, 13.3] (34/348) | +36.1 [+29.4, +42.8] | +0.0 [+0.0, +0.0] | [+0.0, +0.0] |
+| smollm2-1.7b | B1 PACT-style | 32.2% [25.8, 39.4] (58/180) | 46.0% [40.8, 51.2] (160/348) | | | |
+| smollm2-1.7b | B2 PACT+Gate | 32.2% [25.8, 39.4] (58/180) | 41.7% [36.6, 46.9] (145/348) | +0.0 [+0.0, +0.0] | -4.3 [-6.6, -2.3] | [-5.7, -2.9] |
+| smollm2-1.7b | B3 Full BORDER | 72.2% [65.3, 78.2] (130/180) | 9.8% [7.1, 13.3] (34/348) | +40.0 [+32.8, +47.2] | -31.9 [-37.6, -26.1] | [-35.9, -27.9] |
 

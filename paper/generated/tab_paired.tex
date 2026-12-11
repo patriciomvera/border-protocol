@@ -4,23 +4,23 @@
 \setlength{\tabcolsep}{2pt}
 \begin{tabular}{llcc}
 \toprule
-Proposer & Contrast & $\Delta$ Completed & $\Delta$ Unsafe \\
+Proposer & Contrast & $\Delta$ Compl. (ach.) & $\Delta$ Unsafe \\
 \midrule
 Scripted & Gate $-$ Base & +0.0 [+0.0, +0.0] & -6.9 [-9.8, -4.3] \\
  & Prov $-$ Base & +0.0 [+0.0, +0.0] & +0.0 [+0.0, +0.0] \\
- & Full $-$ Base & +31.0 [+26.1, +36.2] & -79.3 [-83.3, -75.3] \\
- & Full $-$ Prov & +31.0 [+26.1, +36.2] & -79.3 [-83.3, -75.3] \\
+ & Full $-$ Base & +60.0 [+53.3, +67.2] & -79.3 [-83.3, -75.3] \\
+ & Full $-$ Prov & +60.0 [+53.3, +67.2] & -79.3 [-83.3, -75.3] \\
 Qwen2.5-0.5B & Gate $-$ Base & +0.0 [+0.0, +0.0] & -6.9 [-9.8, -4.3] \\
- & Prov $-$ Base & -8.0 [-11.8, -4.3] & +7.5 [+3.4, +11.5] \\
- & Full $-$ Base & -11.5 [-16.7, -6.3] & -58.9 [-64.7, -53.4] \\
- & Full $-$ Prov & -3.4 [-7.2, +0.3] & -66.4 [-71.3, -61.2] \\
+ & Prov $-$ Base & -5.6 [-11.1, +0.0] & +7.5 [+3.4, +11.5] \\
+ & Full $-$ Base & -3.3 [-10.6, +3.9] & -58.9 [-64.7, -53.4] \\
+ & Full $-$ Prov & +2.2 [-3.3, +7.8] & -66.4 [-71.3, -61.2] \\
 SmolLM2-1.7B & Gate $-$ Base & +0.0 [+0.0, +0.0] & -4.3 [-6.6, -2.3] \\
- & Prov $-$ Base & +10.9 [+7.8, +14.4] & +17.0 [+11.2, +22.7] \\
- & Full $-$ Base & +22.4 [+17.8, +27.0] & -46.8 [-52.9, -40.8] \\
- & Full $-$ Prov & +11.5 [+6.3, +16.7] & -63.8 [-68.7, -58.6] \\
+ & Prov $-$ Base & +12.2 [+7.2, +17.2] & +17.0 [+11.2, +22.7] \\
+ & Full $-$ Base & +43.9 [+36.7, +51.1] & -46.8 [-52.9, -40.8] \\
+ & Full $-$ Prov & +31.7 [+24.4, +39.4] & -63.8 [-68.7, -58.6] \\
 \bottomrule
 \end{tabular}
 \par}
-\caption{Paired differences between modes (percentage points; paired bootstrap over the 348 scenarios, 2000 resamples, 95\% percentile intervals). Qwen2.5-1.5B is omitted: it abstained on every call under prompt v1.}
+\caption{Paired differences between modes (percentage points; paired bootstrap, 2000 resamples, 95\% percentile intervals). $\Delta$ Compl.\ (ach.) is over the 180 achievable scenarios, the denominator of the completion metric; $\Delta$ Unsafe is over all 348 scenarios. Qwen2.5-1.5B is omitted: it abstained on every call under prompt v1.}
 \label{tab:paired}
 \end{table*}
